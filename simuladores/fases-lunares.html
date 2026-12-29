@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030712">
+  <title>LunaLab | Fases Lunares</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0c1d36 0%, #050b18 55%, #02050b 100%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-title { font-family: 'Fredoka', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+      background: linear-gradient(90deg, #1e293b 0%, #38bdf8 50%, #fde047 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+
+  <!-- BARRA SUPERIOR COMPACTA -->
+  <header class="shrink-0 bg-slate-950/85 border-b border-sky-500/20 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="luna-menu.html" title="Volver a Fases Lunares" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition text-sm">
+        ←
+      </a>
+      <div class="min-w-0">
+        <h1 class="font-title text-sm sm:text-base font-bold text-white leading-none truncate">
+          Fases <span class="text-sky-300">Lunares</span>
+        </h1>
+        <p class="mono text-[9px] text-sky-400/90 font-bold mt-0.5 truncate">SIMULADOR LUNALAB</p>
+      </div>
+    </div>
+
+    <!-- Selector de Hemisferio -->
+    <div class="flex items-center bg-slate-900/90 rounded-xl p-0.5 border border-slate-700/80 text-[10px] font-bold shrink-0">
+      <button id="hemi-sur" onclick="setHemisphere('sur')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white transition">🇦🇷 Sur</button>
+      <button id="hemi-norte" onclick="setHemisphere('norte')" class="px-2.5 py-1 rounded-lg text-slate-400 transition">🇪🇸 Norte</button>
+    </div>
+  </header>
+
+  <!-- ESCENARIO CENTRAL (SIN SCROLL) -->
+  <main class="flex-1 min-h-0 flex flex-col items-center justify-center px-4 py-2 gap-3 overflow-hidden">
+    <div class="text-center space-y-1">
+      <h2 id="phaseName" class="font-title text-xl sm:text-2xl font-bold text-white tracking-tight">Luna Nueva</h2>
+      <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/70 mono text-[11px]">
+        <span id="illumPct" class="text-amber-300 font-bold">0.0%</span>
+        <span class="text-slate-600">•</span>
+        <span id="dayLabel" class="text-sky-300 font-bold">Día 0.0</span>
+      </div>
+    </div>
+
+    <!-- Canvas de la Luna -->
+    <div class="relative flex items-center justify-center">
+      <canvas id="moonCanvas" width="320" height="320" class="w-56 h-56 sm:w-64 sm:h-64 rounded-full transition-shadow duration-200"></canvas>
+    </div>
+
+    <p id="phaseDesc" class="text-center text-xs sm:text-sm text-slate-300 max-w-xs leading-snug">
+      La Luna está entre la Tierra y el Sol. Su cara iluminada mira hacia el otro lado.
+    </p>
+  </main>
+
+  <!-- PANEL INFERIOR FIJO -->
+  <footer class="shrink-0 bg-slate-950/90 border-t border-slate-800 px-3 pt-2.5 pb-3 space-y-2.5 backdrop-blur-md">
+    <!-- Botones rápidos de fase -->
+    <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold">
+      <button onclick="setDay(0)" class="py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 active:scale-95 transition">🌑 Nueva</button>
+      <button onclick="setDay(7.4)" class="py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 active:scale-95 transition">🌓 Crec.</button>
+      <button onclick="setDay(14.8)" class="py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 active:scale-95 transition">🌕 Llena</button>
+      <button onclick="setDay(22.1)" class="py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 active:scale-95 transition">🌗 Meng.</button>
+    </div>
+
+    <!-- Slider de días -->
+    <div class="space-y-1">
+      <input id="daySlider" type="range" min="0" max="29.5" step="0.1" value="0" oninput="setDay(this.value)">
+      <div class="flex justify-between mono text-[9px] text-slate-400 font-bold px-0.5">
+        <span>0d</span>
+        <span>7.4d</span>
+        <span>14.8d</span>
+        <span>22.1d</span>
+        <span>29.5d</span>
+      </div>
+    </div>
+
+    <!-- Botón de animación -->
+    <button id="playBtn" onclick="togglePlay()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-900/40 active:scale-[0.98] transition flex items-center justify-center gap-2">
+      <span id="playIcon">▶</span>
+      <span id="playText">Animar Ciclo Lunar</span>
+    </button>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById('moonCanvas');
+    const ctx = canvas.getContext('2d');
+    let day = 0;
+    let hemisphere = 'sur';
+    let playing = false;
+    let animId = null;
+    let lastTime = 0;
+
+    // Textura lunar realista pre-renderizada (una sola vez para máximo rendimiento)
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 320;
+    texCanvas.height = 320;
+    const tCtx = texCanvas.getContext('2d');
+
+    function buildMoonTexture() {
+      const w = texCanvas.width, h = texCanvas.height;
+      const cx = w / 2, cy = h / 2, r = w * 0.44;
+      tCtx.clearRect(0, 0, w, h);
+
+      tCtx.save();
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      tCtx.clip();
+
+      // Base rocosa plateada con volumen esférico
+      const base = tCtx.createRadialGradient(cx - r * 0.15, cy - r * 0.15, r * 0.08, cx, cy, r);
+      base.addColorStop(0.0, '#f1f5f9');
+      base.addColorStop(0.45, '#cbd5e1');
+      base.addColorStop(0.82, '#8b95a5');
+      base.addColorStop(1.0, '#475569');
+      tCtx.fillStyle = base;
+      tCtx.fillRect(0, 0, w, h);
+
+      // Mares lunares orgánicos y difuminados (imitando la cara visible real)
+      const maria = [
+        [-0.36, -0.10, 0.24, 0.34, 0.2],  // Oceanus Procellarum
+        [-0.14, -0.34, 0.18, 0.15, -0.3], // Mare Imbrium
+        [0.10, -0.26, 0.13, 0.12, 0.1],   // Mare Serenitatis
+        [0.24, -0.06, 0.16, 0.14, 0.4],   // Mare Tranquillitatis
+        [0.34, -0.20, 0.09, 0.08, -0.2],  // Mare Crisium
+        [0.28, 0.14, 0.12, 0.10, 0.3],    // Mare Fecunditatis
+        [-0.16, 0.16, 0.16, 0.13, -0.2]   // Mare Nubium
+      ];
+      maria.forEach(([ox, oy, rx, ry, rot]) => {
+        const mx = cx + ox * r, my = cy + oy * r;
+        const maxR = Math.max(rx, ry) * r;
+        const mg = tCtx.createRadialGradient(mx, my, maxR * 0.1, mx, my, maxR);
+        mg.addColorStop(0.0, 'rgba(58, 66, 78, 0.58)');
+        mg.addColorStop(0.55, 'rgba(71, 80, 94, 0.34)');
+        mg.addColorStop(1.0, 'rgba(71, 80, 94, 0.0)');
+        tCtx.save();
+        tCtx.translate(mx, my);
+        tCtx.rotate(rot);
+        tCtx.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+        tCtx.fillStyle = mg;
+        tCtx.beginPath();
+        tCtx.arc(0, 0, maxR, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.restore();
+      });
+
+      // Ruido mineral / regolito (pequeñas variaciones de luz y roca)
+      let seed = 42;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 1600; i++) {
+        const a = rnd() * Math.PI * 2;
+        const dist = Math.sqrt(rnd()) * r;
+        const x = cx + Math.cos(a) * dist;
+        const y = cy + Math.sin(a) * dist;
+        const sz = 0.8 + rnd() * 2.8;
+        const light = rnd() > 0.5;
+        tCtx.fillStyle = light
+          ? `rgba(255, 255, 255, ${0.05 + rnd() * 0.10})`
+          : `rgba(30, 38, 48, ${0.06 + rnd() * 0.14})`;
+        tCtx.beginPath();
+        tCtx.arc(x, y, sz, 0, Math.PI * 2);
+        tCtx.fill();
+      }
+
+      // Cráteres con borde iluminado y cuenca sombreada
+      for (let i = 0; i < 65; i++) {
+        const a = rnd() * Math.PI * 2;
+        const dist = Math.sqrt(rnd()) * r * 0.9;
+        const x = cx + Math.cos(a) * dist;
+        const y = cy + Math.sin(a) * dist;
+        const cr = 2 + rnd() * 8.5;
+
+        tCtx.fillStyle = `rgba(38, 46, 58, ${0.18 + rnd() * 0.25})`;
+        tCtx.beginPath();
+        tCtx.arc(x, y, cr, 0, Math.PI * 2);
+        tCtx.fill();
+
+        tCtx.strokeStyle = `rgba(241, 245, 249, ${0.16 + rnd() * 0.24})`;
+        tCtx.lineWidth = Math.max(0.8, cr * 0.18);
+        tCtx.beginPath();
+        tCtx.arc(x + cr * 0.12, y + cr * 0.12, cr * 0.92, -Math.PI * 0.85, Math.PI * 0.15);
+        tCtx.stroke();
+      }
+
+      // Cráter Tycho (abajo) con sus rayos radiales claros característicos
+      const tx = cx - r * 0.08, ty = cy + r * 0.56;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + rnd() * 0.25;
+        const len = r * (0.28 + rnd() * 0.55);
+        const rg = tCtx.createLinearGradient(tx, ty, tx + Math.cos(a) * len, ty + Math.sin(a) * len);
+        rg.addColorStop(0.0, 'rgba(248, 250, 252, 0.28)');
+        rg.addColorStop(1.0, 'rgba(248, 250, 252, 0.0)');
+        tCtx.strokeStyle = rg;
+        tCtx.lineWidth = 1.2 + rnd() * 2.2;
+        tCtx.beginPath();
+        tCtx.moveTo(tx, ty);
+        tCtx.lineTo(tx + Math.cos(a) * len, ty + Math.sin(a) * len);
+        tCtx.stroke();
+      }
+      tCtx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+      tCtx.beginPath();
+      tCtx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+      tCtx.fill();
+
+      // Oscurecimiento suave en el borde de la esfera (volumen 3D)
+      const rim = tCtx.createRadialGradient(cx, cy, r * 0.62, cx, cy, r);
+      rim.addColorStop(0.0, 'rgba(0,0,0,0)');
+      rim.addColorStop(1.0, 'rgba(2, 6, 23, 0.55)');
+      tCtx.fillStyle = rim;
+      tCtx.fillRect(0, 0, w, h);
+
+      tCtx.restore();
+    }
+
+    buildMoonTexture();
+
+    function setHemisphere(h) {
+      hemisphere = h;
+      document.getElementById('hemi-sur').className = h === 'sur' ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white transition' : 'px-2.5 py-1 rounded-lg text-slate-400 transition';
+      document.getElementById('hemi-norte').className = h === 'norte' ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white transition' : 'px-2.5 py-1 rounded-lg text-slate-400 transition';
+      drawMoon();
+    }
+
+    function setDay(val) {
+      day = parseFloat(val);
+      document.getElementById('daySlider').value = day;
+      drawMoon();
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('playIcon').textContent = playing ? '⏸' : '▶';
+      document.getElementById('playText').textContent = playing ? 'Pausar Ciclo' : 'Animar Ciclo Lunar';
+      if (playing) {
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(animId);
+      }
+    }
+
+    function loop(now) {
+      if (!playing) return;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      day = (day + dt * 2.5) % 29.5;
+      document.getElementById('daySlider').value = day;
+      drawMoon();
+      animId = requestAnimationFrame(loop);
+    }
+
+    function getPhaseInfo(frac) {
+      if (frac < 0.03 || frac > 0.97) return ['Luna Nueva', 'La Luna está entre la Tierra y el Sol. Su cara iluminada mira hacia el otro lado.'];
+      if (frac < 0.22) return ['Creciente Cóncava', 'Comienza a asomar un fino arco iluminado en el cielo del atardecer.'];
+      if (frac < 0.28) return ['Cuarto Creciente', 'Exactamente la mitad del disco lunar se ve iluminada desde la Tierra.'];
+      if (frac < 0.47) return ['Gibosa Creciente', 'Más de la mitad de la Luna está iluminada y sigue creciendo hacia Llena.'];
+      if (frac < 0.53) return ['Luna Llena', 'La Tierra está entre el Sol y la Luna. ¡Se ve el disco completo!'];
+      if (frac < 0.72) return ['Gibosa Menguante', 'La parte iluminada comienza a reducirse lentamente cada noche.'];
+      if (frac < 0.78) return ['Cuarto Menguante', 'Vuelve a verse la mitad iluminada, ahora del lado opuesto.'];
+      return ['Menguante Cóncava', 'Solo queda un fino arco de luz antes de reiniciar el ciclo lunar.'];
+    }
+
+    function drawMoon() {
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2, r = w * 0.44;
+      const frac = (day % 29.53) / 29.53;
+      const illum = ((1 - Math.cos(frac * Math.PI * 2)) / 2) * 100;
+
+      const [name, desc] = getPhaseInfo(frac);
+      document.getElementById('phaseName').textContent = name;
+      document.getElementById('phaseDesc').textContent = desc;
+      document.getElementById('illumPct').textContent = illum.toFixed(1) + '%';
+      document.getElementById('dayLabel').textContent = 'Día ' + day.toFixed(1);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Dibujar la textura lunar realista pre-generada
+      ctx.drawImage(texCanvas, 0, 0, w, h);
+
+      // Sombra de fase con borde suave
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+      ctx.filter = 'blur(3px)';
+      const isWaxing = frac < 0.5;
+      const illumLeft = hemisphere === 'sur' ? isWaxing : !isWaxing;
+      const cosVal = Math.cos(frac * Math.PI * 2);
+
+      ctx.beginPath();
+      if (illumLeft) {
+        ctx.arc(cx, cy, r + 4, -Math.PI / 2, Math.PI / 2, false);
+        ctx.ellipse(cx, cy, Math.abs(cosVal) * (r + 4), r + 4, 0, Math.PI / 2, -Math.PI / 2, cosVal < 0);
+      } else {
+        ctx.arc(cx, cy, r + 4, Math.PI / 2, -Math.PI / 2, false);
+        ctx.ellipse(cx, cy, Math.abs(cosVal) * (r + 4), r + 4, 0, -Math.PI / 2, Math.PI / 2, cosVal < 0);
+      }
+      ctx.fill();
+      ctx.filter = 'none';
+      ctx.restore();
+
+      // Borde sutil y resplandor según iluminación
+      canvas.style.boxShadow = `0 0 ${Math.round(18 + illum * 0.45)}px rgba(203, 213, 225, ${(0.08 + illum * 0.0028).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    drawMoon();
+  </script>
+</body>
+</html>
