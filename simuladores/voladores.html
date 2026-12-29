@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#08140e">
+  <title>Voladores • Dinosaurios 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #163a47 0%, #0a1f26 55%, #040c0f 100%);
+      color: #fff; font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-title { font-family: 'Fredoka', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    @keyframes glide {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+    .glide { animation: glide 3.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+
+  <!-- Barra superior -->
+  <header class="shrink-0 bg-slate-950/90 border-b border-emerald-500/25 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="dinosaurios-menu.html" title="Volver a Dinosaurios" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="font-title text-sm sm:text-base font-bold text-white leading-none truncate">
+          Reptiles <span class="text-sky-300">Voladores</span>
+        </h1>
+        <p class="mono text-[9px] text-emerald-400 font-bold mt-0.5 truncate">PTEROSAURIOS DEL CIELO</p>
+      </div>
+    </div>
+    <span id="flyBadge" class="shrink-0 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 mono text-[9px] font-bold">
+      7 M ALAS
+    </span>
+  </header>
+
+  <!-- Escenario principal sin scroll -->
+  <main class="flex-1 min-h-0 flex flex-col items-center justify-center p-4 gap-3 overflow-hidden">
+    <div class="w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[#09212c] border-4 border-sky-400/70 shadow-2xl flex items-center justify-center overflow-hidden p-3 glide">
+      <img id="flyImg" src="../img/01_pteranodon.webp" alt="Pteranodon" class="w-full h-full object-contain transition-transform duration-300" onerror="this.classList.add('hidden'); document.getElementById('flyIcon').classList.remove('hidden');">
+      <span id="flyIcon" class="hidden text-7xl sm:text-8xl drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)]">🦅</span>
+    </div>
+
+    <div class="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center space-y-1.5">
+      <h2 id="flyTitle" class="font-title text-lg font-bold text-sky-300">Pteranodon</h2>
+      <div class="flex justify-center gap-2 mono text-[9px]">
+        <span id="flySpan" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-bold">Envergadura: 7 m</span>
+        <span id="flyDiet" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-bold">Peces</span>
+      </div>
+      <p id="flyDesc" class="text-xs text-slate-200 leading-snug">
+        Planeaba sobre el océano aprovechando las corrientes de aire. Tenía una gran cresta en la cabeza y no poseía dientes.
+      </p>
+    </div>
+  </main>
+
+  <!-- Selector inferior -->
+  <footer class="shrink-0 bg-slate-950/95 border-t border-emerald-500/25 px-3 pt-2.5 pb-3">
+    <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto text-[10px] font-bold">
+      <button id="btn-pteranodon" onclick="selectFlyer('pteranodon')" class="py-2 rounded-xl border-2 transition bg-sky-500/20 border-sky-400 text-sky-200">Pteranodon</button>
+      <button id="btn-quetza" onclick="selectFlyer('quetza')" class="py-2 rounded-xl border-2 transition bg-slate-900 border-slate-700 text-slate-300">Quetzalcoatlus</button>
+      <button id="btn-ptero" onclick="selectFlyer('ptero')" class="py-2 rounded-xl border-2 transition bg-slate-900 border-slate-700 text-slate-300">Pterodactylus</button>
+    </div>
+  </footer>
+
+  <script>
+    const FLYERS = {
+      pteranodon: {
+        badge: "7 M ALAS", icon: "🦅", img: "../img/01_pteranodon.webp", pos: "50% 50%", scale: "0.96", clip: "inset(0 2% 0 0)", title: "Pteranodon", span: "Envergadura: 7 m", diet: "Peces",
+        desc: "Planeaba sobre el océano aprovechando las corrientes de aire. Tenía una gran cresta en la cabeza y no poseía dientes."
+      },
+      quetza: {
+        badge: "11 M ALAS", icon: "🛩️", img: "../img/02_quetzalcoatlus.webp", pos: "50% 50%", scale: "0.98", clip: "inset(0 0 0 14%)", title: "Quetzalcoatlus", span: "Envergadura: 11 m", diet: "Carnívoro",
+        desc: "¡El animal volador más grande conocido! De pie era tan alto como una jirafa y sus alas medían como una avioneta."
+      },
+      ptero: {
+        badge: "1 M ALAS", icon: "🦇", img: "../img/03_pterodactylus.webp", pos: "50% 50%", scale: "0.98", clip: "inset(0 0 8% 0)", title: "Pterodactylus", span: "Envergadura: 1 m", diet: "Insectos / Peces",
+        desc: "Mucho más pequeño y ágil, con pico alargado y dientes finos. Sus alas eran de membrana de piel estirada."
+      }
+    };
+
+    function selectFlyer(key) {
+      const f = FLYERS[key];
+      document.getElementById("flyBadge").textContent = f.badge;
+      const img = document.getElementById("flyImg");
+      const icon = document.getElementById("flyIcon");
+      img.classList.remove("hidden");
+      icon.classList.add("hidden");
+      img.src = f.img;
+      img.style.objectPosition = f.pos;
+      img.style.transform = `scale(${f.scale})`;
+      img.style.clipPath = f.clip || "none";
+      img.alt = f.title;
+      icon.textContent = f.icon;
+      document.getElementById("flyTitle").textContent = f.title;
+      document.getElementById("flySpan").textContent = f.span;
+      document.getElementById("flyDiet").textContent = f.diet;
+      document.getElementById("flyDesc").textContent = f.desc;
+
+      Object.keys(FLYERS).forEach(k => {
+        document.getElementById("btn-" + k).className = k === key
+          ? "py-2 rounded-xl border-2 transition bg-sky-500/20 border-sky-400 text-sky-200 font-bold"
+          : "py-2 rounded-xl border-2 transition bg-slate-900 border-slate-700 text-slate-300";
+      });
+    }
+
+    selectFlyer("pteranodon");
+  </script>
+</body>
+</html>

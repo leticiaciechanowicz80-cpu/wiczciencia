@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06172e">
+<title>Terremoto 3D | WICZ EDU</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#06172e;
+ --panel:#0b2545;
+ --cyan:#38d9ff;
+ --blue:#1478d4;
+ --yellow:#ffdf32;
+ --orange:#ff761e;
+ --green:#31e6a0;
+}
+html,body{
+ margin:0;width:100%;height:100%;
+ overflow:hidden;
+ background:var(--bg);
+ color:#fff;
+ font-family:Nunito,sans-serif;
+}
+button{font:inherit;cursor:pointer}
+button:active{transform:scale(.97)}
+#app{
+ width:100%;height:100dvh;
+ display:flex;flex-direction:column;
+ overflow:hidden;
+ background:radial-gradient(circle at 50% 20%,#174c80,#06172e 75%);
+}
+header{
+ flex-shrink:0;
+ display:flex;align-items:center;gap:8px;
+ padding:8px 12px;
+ background:linear-gradient(90deg,#05265a,#07162d);
+ border-bottom:1px solid #258bd8;
+}
+.logo{
+ background:linear-gradient(135deg,#ffe34b,#ffb800);
+ color:#082348;
+ padding:7px 12px;border-radius:20px;
+ font-weight:900;font-size:12px;
+ white-space:nowrap;
+}
+.brand{font-size:12px;color:#b8dfff;font-weight:900}
+header h1{
+ flex:1;margin:0;text-align:center;
+ font-family:Fredoka,sans-serif;
+ font-size:clamp(17px,4vw,29px);
+ text-shadow:0 3px 5px #000;
+}
+header h1 span{color:var(--yellow)}
+.hbtn{
+ border:1px solid #4b9ddd;
+ color:white;background:#102f55;
+ border-radius:50%;width:36px;height:36px;
+ display:grid;place-items:center;
+ text-decoration:none;flex-shrink:0;
+}
+#stage{
+ position:relative;flex:1;min-height:0;
+ overflow:hidden;
+ background:linear-gradient(#5da9e8,#c8e8f8 47%,#344e5d 48%,#121e2d);
+}
+#scene{position:absolute;inset:0}
+#scene canvas{display:block;width:100%;height:100%}
+#topInfo{
+ position:absolute;top:9px;left:10px;right:10px;
+ display:flex;justify-content:space-between;
+ pointer-events:none;gap:8px;
+ transition:opacity .2s ease;
+}
+.info{
+ background:#06172ddd;border:1px solid #39cfff;
+ border-radius:12px;padding:7px 10px;
+ font-size:11px;font-weight:900;
+ box-shadow:0 3px 15px #0006;
+}
+.info b{color:var(--cyan)}
+#legend{
+ position:absolute;left:10px;bottom:10px;
+ display:flex;gap:10px;flex-wrap:wrap;
+ background:#06172ddd;border:1px solid #287bb4;
+ padding:7px 10px;border-radius:10px;
+ font-size:10px;pointer-events:none;
+ transition:opacity .2s ease;
+}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#message{
+ position:absolute;top:12px;left:50%;
+ transform:translateX(-50%);
+ width:max-content;max-width:90%;
+ text-align:center;
+ background:#071b32e8;border:1px solid #39cfff;
+ border-radius:20px;padding:6px 14px;
+ font-size:12px;font-weight:900;
+ pointer-events:none;
+ transition:opacity .2s ease;
+}
+#stage:not(.clean) #message{
+ top:55px;
+}
+#stage.clean #topInfo,#stage.clean #legend{
+ opacity:0;pointer-events:none;
+}
+footer{
+ flex-shrink:0;
+ padding:8px 10px;
+ padding-bottom:max(8px,env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,#0b2545,#06172e);
+ border-top:1px solid #267cb5;
+ display:flex;flex-direction:column;gap:6px;
+}
+.row-faults{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+}
+.row-action{
+ display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+}
+.choice{
+ min-width:0;border:1px solid #456c91;
+ background:linear-gradient(145deg,#163b62,#0b1d36);
+ color:white;border-radius:10px;
+ padding:7px 4px;font-size:11px;font-weight:900;
+}
+.choice.active{
+ border:2px solid var(--yellow);
+ box-shadow:0 0 10px #ffdf3266;
+ background:linear-gradient(145deg,#315b62,#132e45);
+}
+.rangebox{
+ background:#102d4d;border:1px solid #28628c;
+ padding:6px 10px;border-radius:10px;
+ font-size:11px;font-weight:900;
+}
+.rangebox label{display:flex;justify-content:space-between}
+.rangebox strong{color:var(--yellow)}
+input[type=range]{
+ width:100%;accent-color:#ff9b20;
+ height:14px;margin:4px 0 0;
+}
+#go{
+ background:linear-gradient(135deg,#ff9b00,#f0440b);
+ border:2px solid #ffdf32;
+ color:white;border-radius:12px;
+ padding:10px 14px;
+ font-size:13px;font-weight:900;
+ white-space:nowrap;
+ box-shadow:0 0 12px #ff7a1e66;
+}
+#go:disabled{opacity:.55}
+@media(max-width:520px){
+ .logo,.brand{display:none}
+}
+@media(min-width:800px){
+ footer{padding:10px 18px;gap:9px}
+ .choice{font-size:13px;padding:9px}
+ .choice small{font-size:11px}
+ .rangebox{font-size:13px}
+ .diff{font-size:13px}
+}
+@media(max-height:650px){
+ header{padding:4px 8px}
+ footer{gap:4px;padding:5px}
+ .choice{padding:4px 2px}
+ .rangebox{padding:4px 8px}
+ #seis{height:30px}
+ #go{padding:7px}
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+<header>
+ <a href="../index.html" class="hbtn" aria-label="Volver al menú">←</a>
+ <div class="logo">🎓 WICZ EDU</div>
+ <div class="brand">LABORATORIO 3D</div>
+ <h1>TERREMOTO <span>3D</span></h1>
+ <button class="hbtn" id="reset" title="Reiniciar">↻</button>
+</header>
+
+<main id="stage" class="clean">
+ <div id="scene"></div>
+ <div id="message">Elegí una falla y liberá el sismo</div>
+</main>
+
+<footer>
+ <div class="row-faults">
+  <button class="choice active" data-f="t">↔ Lateral</button>
+  <button class="choice" data-f="n">↘ Normal</button>
+  <button class="choice" data-f="r">↗ Inversa</button>
+ </div>
+ <div class="row-action">
+  <div class="rangebox">
+   <label>Magnitud (Mw) <strong id="mv">6.0</strong></label>
+   <input id="mag" type="range" min="3" max="9" step=".1" value="6">
+  </div>
+  <button id="go">⚡ Liberar sismo</button>
+ </div>
+</footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $=id=>document.getElementById(id);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const stage=$('scene');
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x9bc9e5,22,48);
+
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+camera.position.set(0,8,15);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.enablePan=false;
+controls.minDistance=8;
+controls.maxDistance=24;
+controls.maxPolarAngle=Math.PI*.49;
+controls.target.set(0,1.5,0);
+
+scene.add(new THREE.HemisphereLight(0xd8edff,0x514331,2));
+
+const sun=new THREE.DirectionalLight(0xfff2d7,3);
+sun.position.set(-7,12,8);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-15;
+sun.shadow.camera.right=15;
+sun.shadow.camera.top=15;
+sun.shadow.camera.bottom=-15;
+scene.add(sun);
+
+const fill=new THREE.DirectionalLight(0x69bfff,1.3);
+fill.position.set(8,5,-7);
+scene.add(fill);
+
+const world=new THREE.Group();
+scene.add(world);
+
+function makeNoiseTex(base,colors,count=900,stripes=false,repX=2,repY=1){
+ const c=document.createElement('canvas');c.width=256;c.height=128;
+ const g=c.getContext('2d');
+ g.fillStyle=base;g.fillRect(0,0,256,128);
+ if(stripes){
+  for(let y=0;y<128;y+=8){
+   g.fillStyle=colors[y%colors.length];
+   g.globalAlpha=.25;g.fillRect(0,y,256,4+Math.random()*5);
+  }
+  g.globalAlpha=1;
+ }
+ for(let i=0;i<count;i++){
+  g.fillStyle=colors[i%colors.length];
+  g.globalAlpha=.18+Math.random()*.35;
+  const r=1+Math.random()*(stripes?5:3);
+  g.fillRect(Math.random()*256,Math.random()*128,r*1.6,r);
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.repeat.set(repX,repY);
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+function makeBuildingTex(base,winColor){
+ const c=document.createElement('canvas');c.width=128;c.height=256;
+ const g=c.getContext('2d');
+ g.fillStyle=base;g.fillRect(0,0,128,256);
+ for(let i=0;i<400;i++){
+  g.fillStyle=i%2?'rgba(0,0,0,.08)':'rgba(255,255,255,.06)';
+  g.fillRect(Math.random()*128,Math.random()*256,3,3);
+ }
+ for(let y=12;y<244;y+=24){
+  for(let x=10;x<118;x+=22){
+   g.fillStyle=Math.random()>.3?winColor:'#1e293b';
+   g.fillRect(x,y,14,14);
+  }
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+const grassTex=makeNoiseTex('#477a43',['#3b6a37','#5c9452','#2f582b'],1200,false,4,3);
+const earthTex=makeNoiseTex('#704a35',['#593825','#8a5d42','#4a2d1d'],1000,true,3,1);
+const rockTex=makeNoiseTex('#686b70',['#505358','#82858a','#3f4247'],1000,true,3,1);
+const deepTex=makeNoiseTex('#343c4b',['#232934','#4a5366','#6e3a20'],900,true,3,1);
+const asphaltTex=makeNoiseTex('#303c45',['#222b32','#45535e','#586773'],1100,false,4,1);
+
+const mats={
+ grass:new THREE.MeshStandardMaterial({map:grassTex,bumpMap:grassTex,bumpScale:.06,roughness:1}),
+ earth:new THREE.MeshStandardMaterial({map:earthTex,bumpMap:earthTex,bumpScale:.08,roughness:1}),
+ rock:new THREE.MeshStandardMaterial({map:rockTex,bumpMap:rockTex,bumpScale:.09,roughness:1}),
+ deep:new THREE.MeshStandardMaterial({map:deepTex,bumpMap:deepTex,bumpScale:.08,roughness:1}),
+ asphalt:new THREE.MeshStandardMaterial({map:asphaltTex,bumpMap:asphaltTex,bumpScale:.04,roughness:.95}),
+ roadLine:new THREE.MeshStandardMaterial({color:0xf5e9c1}),
+ concrete:new THREE.MeshStandardMaterial({map:makeBuildingTex('#b9b6ac','#7dd3fc'),roughness:.85}),
+ brick:new THREE.MeshStandardMaterial({map:makeBuildingTex('#b87553','#fde68a'),roughness:.88}),
+ glass:new THREE.MeshStandardMaterial({map:makeBuildingTex('#64748b','#bae6fd'),roughness:.35,metalness:.2}),
+ tree:new THREE.MeshStandardMaterial({color:0x27613a,roughness:1}),
+ trunk:new THREE.MeshStandardMaterial({color:0x68442d}),
+ yellow:new THREE.MeshStandardMaterial({color:0xffd52b,emissive:0x7b3b00}),
+};
+function add(geo,mat,x,y,z,parent=world){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;m.receiveShadow=true;
+ parent.add(m);return m;
+}
+function box(w,h,d,mat,x,y,z,parent=world){
+ return add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);
+}
+
+// Terreno y corte geológico
+box(18,.55,12,mats.grass,0,1.0,0);
+box(18,1.0,12,mats.earth,0,.25,0);
+box(18,1.1,12,mats.rock,0,-.8,0);
+box(18,1.1,12,mats.deep,0,-1.9,0);
+
+// Cara frontal de las capas
+const front=new THREE.Group();world.add(front);
+for(let i=0;i<3;i++){
+ const layerMats=[mats.earth,mats.rock,mats.deep];
+ const y=[.15,-.8,-1.85][i];
+ const h=[.9,1,1][i];
+ box(18,h,.12,layerMats[i],0,y,6.06,front);
+}
+
+// Línea superficial
+box(18,.04,12,mats.grass,0,1.31,0);
+
+// Carretera
+box(18,.08,2.2,mats.asphalt,0,1.36,0);
+for(let x=-8;x<9;x+=1.4)box(.65,.025,.07,mats.roadLine,x,1.42,0);
+
+// Montañas de fondo
+for(let i=0;i<13;i++){
+ const h=rand(2.4,4.8);
+ add(new THREE.ConeGeometry(rand(1.2,2.3),h,5),
+ new THREE.MeshStandardMaterial({color:i%2?0x557c8d:0x647c83,roughness:1}),
+ -9+i*1.5,1.1+h/2,-5.5);
+ add(new THREE.ConeGeometry(.55,.8,5),
+ new THREE.MeshStandardMaterial({color:0xe8f5fa}),-9+i*1.5,1.1+h-.25,-5.5);
+}
+
+// Edificios con ventanas texturizadas
+const buildings=[];
+function createBuilding(x,z,h,index){
+ const g=new THREE.Group();
+ g.position.set(x,1.42,z);world.add(g);
+ const w=rand(.65,1.05),d=rand(.65,.95);
+ const body=box(w,h,d,index%3===0?mats.concrete:index%3===1?mats.brick:mats.glass,0,h/2,0,g);
+ box(w+.08,.12,d+.08,new THREE.MeshStandardMaterial({color:0x4b5963}),0,h+.06,0,g);
+ buildings.push({g,h,w,d,body,fall:0,falling:false,phase:rand(0,6),dir:Math.random()>.5?1:-1});
+}
+for(let i=0;i<12;i++){
+ const side=i%2===0?-1:1;
+ createBuilding(side*rand(2.2,7.2),rand(-4.3,4.3),rand(1.2,3.5),i);
+}
+
+// Árboles
+for(let i=0;i<18;i++){
+ const x=rand(-8,8),z=rand(-5,5);
+ if(Math.abs(x)<2&&Math.abs(z)<2)continue;
+ add(new THREE.CylinderGeometry(.07,.11,.55,7),mats.trunk,x,1.68,z);
+ const crown=add(new THREE.IcosahedronGeometry(rand(.35,.55),1),mats.tree,x,2.1,z);
+ crown.scale.y=1.2;
+}
+
+// Placas tectónicas
+const plates=[];
+for(let i=0;i<2;i++){
+ const g=new THREE.Group();world.add(g);plates.push(g);
+ box(8,.5,12,
+ new THREE.MeshStandardMaterial({color:i===0?0x12618b:0x8e4c35,roughness:1}),
+ i===0?-5:5,-.35,0,g);
+}
+const faultLine=add(new THREE.BoxGeometry(.13,2.8,.2),
+ new THREE.MeshStandardMaterial({color:0xff762e,emissive:0x9b2600}),0,-.5,5.98);
+faultLine.rotation.z=-.25;
+
+// Epicentro e hipocentro
+const epicenter=add(new THREE.CircleGeometry(.48,48),
+ new THREE.MeshBasicMaterial({color:0xffdf32,transparent:true,opacity:.9,side:THREE.DoubleSide}),
+ 0,1.34,0);
+epicenter.rotation.x=-Math.PI/2;
+
+const focus=add(new THREE.SphereGeometry(.22,24,24),
+ new THREE.MeshBasicMaterial({color:0xff8a16}),0,-1.35,0);
+const light=new THREE.PointLight(0xff4a0a,4,8);
+light.position.copy(focus.position);world.add(light);
+
+// Quiebre / falla en zig-zag sobre la superficie y la ruta
+const zigPoints=[[0,-6],[-.55,-4.4],[.5,-2.8],[-.45,-1.2],[.45,0],[-.5,1.4],[.45,2.9],[-.4,4.5],[0,6]];
+const zigGroup=new THREE.Group();world.add(zigGroup);
+for(let i=0;i<zigPoints.length-1;i++){
+ const [x1,z1]=zigPoints[i],[x2,z2]=zigPoints[i+1];
+ const len=Math.hypot(x2-x1,z2-z1);
+ const seg=new THREE.Mesh(
+  new THREE.BoxGeometry(.18,.09,len+.08),
+  new THREE.MeshStandardMaterial({color:0x1b120c,emissive:0xff5500,emissiveIntensity:0,roughness:1})
+ );
+ seg.position.set((x1+x2)/2,1.41,(z1+z2)/2);
+ seg.rotation.y=Math.atan2(x2-x1,z2-z1);
+ zigGroup.add(seg);
+}
+zigGroup.visible=false;
+
+// Ondas sísmicas
+const rings=[];
+for(let i=0;i<8;i++){
+ const ring=add(new THREE.RingGeometry(.92,1,64),
+ new THREE.MeshBasicMaterial({
+  color:i%2===0?0x1edcff:0xff762e,
+  transparent:true,opacity:0,side:THREE.DoubleSide,
+  depthWrite:false
+ }),0,1.37,0);
+ ring.rotation.x=-Math.PI/2;
+ rings.push(ring);
+}
+
+// Polvo realista con textura suave
+function makeDustTex(){
+ const c=document.createElement('canvas');c.width=64;c.height=64;
+ const g=c.getContext('2d');
+ const gr=g.createRadialGradient(32,32,4,32,32,30);
+ gr.addColorStop(0,'rgba(225,205,175,0.95)');
+ gr.addColorStop(0.55,'rgba(190,165,130,0.55)');
+ gr.addColorStop(1,'rgba(160,135,105,0)');
+ g.fillStyle=gr;g.fillRect(0,0,64,64);
+ return new THREE.CanvasTexture(c);
+}
+const dustTex=makeDustTex();
+const dusts=[];
+for(let i=0;i<160;i++){
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,transparent:true,opacity:0,depthWrite:false}));
+ s.scale.set(1.1,1.1,1);
+ s.visible=false;world.add(s);
+ dusts.push({s,v:new THREE.Vector3(),life:0,maxLife:2.2});
+}
+function dust(x,z,count=12){
+ for(let i=0;i<count;i++){
+  const d=dusts.find(o=>o.life<=0);
+  if(!d)break;
+  d.s.position.set(x+rand(-.6,.6),1.55+rand(0,.5),z+rand(-.6,.6));
+  d.v.set(rand(-1.1,1.1),rand(.6,1.65),rand(-1.1,1.1));
+  d.maxLife=rand(1.6,2.6);d.life=d.maxLife;
+  d.s.scale.setScalar(rand(.85,1.55));
+  d.s.visible=true;
+ }
+}
+
+// Partículas de escombros / rocas volando
+const debrisGeo=new THREE.DodecahedronGeometry(.11,0);
+const debrisMat=new THREE.MeshStandardMaterial({color:0x8c735b,roughness:.95});
+const debrisList=[];
+for(let i=0;i<110;i++){
+ const m=new THREE.Mesh(debrisGeo,debrisMat);
+ m.visible=false;world.add(m);
+ debrisList.push({m,v:new THREE.Vector3(),rot:new THREE.Vector3(),life:0});
+}
+function burstDebris(x,z,count=14){
+ for(let i=0;i<count;i++){
+  const p=debrisList.find(o=>o.life<=0);
+  if(!p)break;
+  p.m.position.set(x+rand(-.4,.4),1.5+rand(0,.4),z+rand(-.4,.4));
+  p.v.set(rand(-2.2,2.2),rand(2.0,4.8),rand(-2.2,2.2));
+  p.rot.set(rand(-8,8),rand(-8,8),rand(-8,8));
+  p.m.scale.setScalar(rand(.5,1.35));
+  p.life=rand(1.2,2.2);p.m.visible=true;
+ }
+}
+
+// Grietas superficiales
+const cracks=[];
+for(let i=0;i<16;i++){
+ const c=box(rand(.15,.6),.025,.06,
+ new THREE.MeshBasicMaterial({color:0x15100e,transparent:true,opacity:0}),
+ rand(-7,7),1.34,rand(-5,5));
+ c.rotation.y=rand(-1,1);
+ cracks.push(c);
+}
+
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ renderer.setSize(w,h);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+// Estado
+let fault='t',quake=null,offset=0;
+const message=t=>$('message').textContent=t;
+const faultText={
+ t:'Falla lateral: las placas se desplazan horizontalmente.',
+ n:'Falla normal: la tensión estira la corteza y un bloque desciende.',
+ r:'Falla inversa: la compresión empuja un bloque sobre el otro.'
+};
+
+function reset(){
+ quake=null;offset=0;
+ $('go').disabled=false;
+ plates.forEach(p=>p.position.set(0,0,0));
+ buildings.forEach(b=>{
+  b.fall=0;b.falling=false;
+  b.g.rotation.set(0,0,0);
+  b.g.position.y=1.42;
+ });
+ rings.forEach(r=>r.material.opacity=0);
+ cracks.forEach(c=>c.material.opacity=0);
+ zigGroup.visible=false;
+ zigGroup.children.forEach(seg=>seg.material.emissiveIntensity=0);
+ dusts.forEach(d=>{d.life=0;d.s.visible=false});
+ debrisList.forEach(p=>{p.life=0;p.m.visible=false});
+ message('Sistema estable. Elegí la magnitud y liberá el sismo.');
+}
+
+document.querySelectorAll('[data-f]').forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('active',b===btn));
+  fault=btn.dataset.f;reset();message(faultText[fault]);
+ };
+});
+
+$('mag').oninput=e=>$('mv').textContent=(+e.target.value).toFixed(1);
+$('reset').onclick=reset;
+
+$('go').onclick=()=>{
+ reset();
+ const mag=+$('mag').value;
+ const depth=15;
+ const effective=mag-1.5*Math.log10(depth/10);
+ const intensity=Math.min(1,Math.max(.08,(effective-2.5)/6));
+ quake={t:0,duration:5+intensity*5,mag,depth,effective,intensity,done:false};
+ $('go').disabled=true;
+ message('🔵 Se propagan las ondas P...');
+};
+
+const clock=new THREE.Clock();
+let time=0;
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ time+=dt;
+ let shake=0;
+
+ if(quake){
+  const q=quake;q.t+=dt;
+  const active=q.t<q.duration;
+  const strong=q.t>1.5;
+  shake=active?(strong?q.intensity:q.intensity*.15)*Math.max(0,1-q.t/q.duration):0;
+
+  if(q.t>1.5&&q.t<1.6){
+   message('🟠 ¡Llegan las ondas S! Movimiento intenso del terreno.');
+   if(navigator.vibrate)navigator.vibrate(250);
+  }
+
+  rings.forEach((r,i)=>{
+   const start=i*.35;
+   const t=q.t-start;
+   if(t>0&&active){
+    const radius=.25+t*(i%2===0?2.5:1.8);
+    r.scale.setScalar(radius);
+    r.material.opacity=Math.max(0,.8-radius/9)*q.intensity;
+   }else r.material.opacity=0;
+  });
+
+  if(strong){
+   zigGroup.visible=true;
+   const glowAmt=Math.min(1.4,(q.t-1.5)*1.2)*q.intensity;
+   zigGroup.children.forEach(seg=>seg.material.emissiveIntensity=glowAmt);
+   if(Math.random()<dt*18*q.intensity){
+    const pt=zigPoints[Math.floor(Math.random()*zigPoints.length)];
+    dust(pt[0],pt[1],6);
+    if(Math.random()<.45)burstDebris(pt[0],pt[1],4);
+   }
+  }
+
+  buildings.forEach(b=>{
+   if(strong&&!b.falling&&q.effective>5.5&&Math.random()<dt*.25*q.intensity){
+    b.falling=true;
+    dust(b.g.position.x,b.g.position.z,18);
+    burstDebris(b.g.position.x,b.g.position.z,16);
+   }
+  });
+
+  if(q.t>q.duration&&!q.done){
+   q.done=true;$('go').disabled=false;
+   const fallen=buildings.filter(b=>b.falling).length;
+   const label=q.effective<4?'Leve':q.effective<5.5?'Moderado':q.effective<7?'Fuerte':'Muy fuerte';
+   message(`${label}: ${fallen} edificios afectados.`);
+  }
+ }
+
+ buildings.forEach(b=>{
+  if(b.falling){
+   b.fall=Math.min(1,b.fall+dt*.35);
+   b.g.rotation.z=b.dir*b.fall*.65;
+   b.g.position.y=1.42-b.fall*.3;
+  }else{
+   const sway=shake*.1*Math.sin(time*18+b.phase);
+   b.g.rotation.z=sway;
+  }
+ });
+
+ world.position.x=Math.sin(time*35)*shake*.035;
+ world.position.z=Math.cos(time*29)*shake*.025;
+ light.intensity=3+shake*12;
+
+ cracks.forEach(c=>{
+  if(quake&&quake.t>1.4)c.material.opacity=Math.min(.8,(quake.t-1.4)*.15);
+ });
+
+ dusts.forEach(d=>{
+  if(d.life>0){
+   d.life-=dt;
+   d.s.position.addScaledVector(d.v,dt);
+   d.s.material.opacity=Math.max(0,(d.life/d.maxLife)*.82);
+   d.s.scale.multiplyScalar(1+dt*.5);
+  }else d.s.visible=false;
+ });
+
+ debrisList.forEach(p=>{
+  if(p.life>0){
+   p.life-=dt;
+   p.v.y-=9.8*dt;
+   p.m.position.addScaledVector(p.v,dt);
+   if(p.m.position.y<1.46){p.m.position.y=1.46;p.v.y*=-.3;p.v.x*=.65;p.v.z*=.65}
+   p.m.rotation.x+=p.rot.x*dt;
+   p.m.rotation.y+=p.rot.y*dt;
+   p.m.rotation.z+=p.rot.z*dt;
+  }else p.m.visible=false;
+ });
+
+ controls.update();
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
+```

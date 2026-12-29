@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Terraformación de Marte 3D • Laboratorio 3D</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #03050a;
+      color: #f8fafc;
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--sat);
+      padding-bottom: var(--sab);
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .title-font { font-family: 'Orbitron', sans-serif; }
+
+    .bar-glass {
+      background: rgba(6, 12, 26, 0.94);
+      border-color: rgba(249, 115, 22, 0.22);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #141b2e;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      box-shadow: 0 0 10px #06b6d4;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulse-eden {
+      0% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.35); border-color: rgba(16, 185, 129, 0.45); }
+      100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.85); border-color: rgba(16, 185, 129, 0.95); }
+    }
+    .pulse-eden { animation: pulse-eden 1.4s infinite alternate ease-in-out; }
+  </style>
+</head>
+
+<body>
+
+  <!-- BARRA SUPERIOR COMPACTA -->
+  <header class="bar-glass border-b px-2.5 py-2 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="planetas-menu.html" title="Volver a Planetas" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:text-cyan-300 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="title-font font-black text-xs sm:text-sm tracking-wide text-white truncate">
+          MARTE <span class="text-orange-400">TERRAFORM</span>
+        </h1>
+        <p class="mono text-[9px] text-cyan-300 font-bold truncate">INGENIERÍA PLANETARIA 3D</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-audio" onclick="toggleAudioEngine()" title="Sonido ambiental" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center text-xs active:scale-95 transition">
+        <i id="audio-icon" class="fa-solid fa-volume-xmark"></i>
+      </button>
+      <button id="btn-comet" onclick="launchCometStrike()" title="Lanzar cometa de agua" class="h-8 px-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-500 text-white font-bold text-[11px] flex items-center gap-1.5 active:scale-95 transition">
+        <i class="fa-solid fa-meteor text-cyan-100 text-[10px]"></i>
+        <span>Cometa</span>
+      </button>
+      <button id="btn-reset-cam" onclick="resetCameraAngle()" title="Centrar cámara" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center text-xs active:scale-95 transition">
+        <i class="fa-solid fa-crosshairs"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- TELEMETRÍA COMPACTA -->
+  <div class="bar-glass border-b border-slate-800/80 px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 z-20">
+    <div id="badge-hab-container" class="px-2 py-0.5 rounded-lg bg-slate-900/90 flex items-center gap-1.5 border border-rose-500/40 shrink-0">
+      <span id="badge-hab-dot" class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
+      <span id="badge-hab-label" class="mono text-[10px] font-bold text-rose-300 whitespace-nowrap">Hab.: 3.2% (Hostil)</span>
+    </div>
+    <div class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 mono text-[10px] text-slate-300 whitespace-nowrap shrink-0">
+      <i class="fa-solid fa-water text-cyan-400 mr-1"></i><span id="telem-ocean" class="font-bold text-cyan-200">0.0%</span>
+    </div>
+    <div class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 mono text-[10px] text-slate-300 whitespace-nowrap shrink-0">
+      <i class="fa-solid fa-leaf text-emerald-400 mr-1"></i><span id="telem-bio" class="font-bold text-emerald-300">0.0%</span>
+    </div>
+    <div class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 mono text-[10px] text-slate-300 whitespace-nowrap shrink-0">
+      <i class="fa-solid fa-radiation text-amber-400 mr-1"></i><span id="telem-rad" class="font-bold text-amber-300">240 mSv</span>
+    </div>
+  </div>
+
+  <!-- LIENZO 3D 100% DESPEJADO -->
+  <main class="relative flex-1 min-h-0 w-full bg-[#03050a] overflow-hidden">
+    <div id="three-container" class="w-full h-full touch-none cursor-grab active:cursor-grabbing"></div>
+  </main>
+
+  <!-- PANEL INFERIOR FIJO (FUERA DEL 3D) -->
+  <footer class="bar-glass border-t px-3 pt-2 pb-2.5 space-y-2 shrink-0 z-20">
+    <!-- Presets -->
+    <div class="grid grid-cols-3 gap-1.5">
+      <button onclick="applyPreset('pristine')" class="py-1.5 px-2 rounded-xl bg-slate-900 border border-orange-500/40 text-orange-200 font-bold text-[10px] flex items-center justify-center gap-1 active:scale-95 transition">
+        <i class="fa-solid fa-circle-dot text-orange-400"></i> Marte Rojo
+      </button>
+      <button onclick="applyPreset('liquid')" class="py-1.5 px-2 rounded-xl bg-slate-900 border border-cyan-500/40 text-cyan-200 font-bold text-[10px] flex items-center justify-center gap-1 active:scale-95 transition">
+        <i class="fa-solid fa-water text-cyan-400"></i> Océano Boreal
+      </button>
+      <button onclick="applyPreset('eden')" class="py-1.5 px-2 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-500 text-white font-bold text-[10px] flex items-center justify-center gap-1 active:scale-95 transition shadow">
+        <i class="fa-solid fa-tree"></i> Nuevo Edén
+      </button>
+    </div>
+
+    <!-- Sliders -->
+    <div class="space-y-1.5">
+      <div>
+        <div class="flex justify-between text-[10px] mb-0.5">
+          <span class="font-semibold text-slate-200"><i class="fa-solid fa-gauge-high text-cyan-400 mr-1"></i>Presión Atmosférica</span>
+          <span id="val-pressure" class="mono font-bold text-cyan-300">0.01 bar</span>
+        </div>
+        <input id="slider-pressure" type="range" min="0.01" max="1.50" value="0.01" step="0.01" class="w-full" oninput="handlePressureChange(this.value)">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <div class="flex justify-between text-[10px] mb-0.5">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-temperature-half text-rose-400 mr-1"></i>Temp.</span>
+            <span id="val-temp" class="mono font-bold text-rose-300">-62°C</span>
+          </div>
+          <input id="slider-temp" type="range" min="-65" max="35" value="-62" step="1" class="w-full" oninput="handleTempChange(this.value)">
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] mb-0.5">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-seedling text-emerald-400 mr-1"></i>Biosfera</span>
+            <span id="val-bio" class="mono font-bold text-emerald-300">0%</span>
+          </div>
+          <input id="slider-bio" type="range" min="0" max="100" value="0" step="1" class="w-full" oninput="handleBioChange(this.value)">
+        </div>
+      </div>
+    </div>
+
+    <!-- Composición atmosférica -->
+    <div class="bg-slate-950/90 px-2.5 py-1.5 rounded-xl border border-slate-800 flex justify-between items-center text-[9px] mono">
+      <span id="gas-co2" class="text-rose-300 font-bold">CO₂: 95.3%</span>
+      <span id="gas-n2" class="text-slate-300 font-bold">N₂: 2.7%</span>
+      <span id="gas-o2" class="text-cyan-300 font-bold">O₂: 0.13%</span>
+      <span id="gas-h2o" class="text-blue-300 font-bold">H₂O: Traza</span>
+    </div>
+  </footer>
+
+  <!-- Audio Procedural -->
+  <script>
+    class ProceduralMarsAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.windGain = null;
+        this.windFilter = null;
+        this.oceanGain = null;
+      }
+      init() {
+        if (this.ctx) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        this.ctx = new AudioContextClass();
+        const now = this.ctx.currentTime;
+        const bufSize = this.ctx.sampleRate * 2;
+        const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          data[i] = (b0 + b1 + b2) * 0.4;
+        }
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = noiseBuf; windSrc.loop = true;
+        this.windFilter = this.ctx.createBiquadFilter();
+        this.windFilter.type = 'lowpass';
+        this.windFilter.frequency.setValueAtTime(140, now);
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.setValueAtTime(0.0001, now);
+        windSrc.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.ctx.destination);
+        windSrc.start();
+
+        const oceanSrc = this.ctx.createBufferSource();
+        oceanSrc.buffer = noiseBuf; oceanSrc.loop = true;
+        const oceanFilter = this.ctx.createBiquadFilter();
+        oceanFilter.type = 'bandpass';
+        oceanFilter.frequency.setValueAtTime(280, now);
+        this.oceanGain = this.ctx.createGain();
+        this.oceanGain.gain.setValueAtTime(0.0001, now);
+        oceanSrc.connect(oceanFilter);
+        oceanFilter.connect(this.oceanGain);
+        this.oceanGain.connect(this.ctx.destination);
+        oceanSrc.start();
+      }
+      updateDynamics(pressure, oceanFrac) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.windGain.gain.setTargetAtTime(Math.min(0.32, 0.04 + pressure * 0.2), now, 0.1);
+        this.windFilter.frequency.setTargetAtTime(100 + pressure * 600, now, 0.1);
+        this.oceanGain.gain.setTargetAtTime(Math.min(0.22, oceanFrac * 0.3), now, 0.1);
+      }
+      playCometImpactSound() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(26, now + 0.8);
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 1.1);
+      }
+    }
+
+    const sound = new ProceduralMarsAudio();
+    function toggleAudioEngine() {
+      sound.init();
+      if (sound.ctx && sound.ctx.state === 'suspended') sound.ctx.resume();
+      sound.enabled = !sound.enabled;
+      const icon = document.getElementById('audio-icon');
+      const btn = document.getElementById('btn-audio');
+      if (sound.enabled) {
+        icon.className = 'fa-solid fa-volume-high text-cyan-400';
+        btn.classList.add('border-cyan-400');
+        sound.updateDynamics(planetState.pressure, planetState.oceanCoverage / 100);
+      } else {
+        icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+        btn.classList.remove('border-cyan-400');
+        if (sound.windGain) sound.windGain.gain.setValueAtTime(0.0001, sound.ctx.currentTime);
+        if (sound.oceanGain) sound.oceanGain.gain.setValueAtTime(0.0001, sound.ctx.currentTime);
+      }
+    }
+  </script>
+
+  <!-- Shaders GLSL -->
+  <script>
+    const marsVertexShader = `
+      varying vec3 vNormal;
+      varying vec3 vPosition;
+      varying vec2 vUv;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vPosition = position;
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const marsFragmentShader = `
+      precision highp float;
+      uniform sampler2D uMarsMap;
+      uniform float uHasMap;
+      uniform float uTime;
+      uniform float uPressure;
+      uniform float uTemperature;
+      uniform float uWaterInjected;
+      uniform float uBiosphere;
+      uniform vec3 uSunDirection;
+      varying vec3 vNormal;
+      varying vec3 vPosition;
+      varying vec2 vUv;
+
+      // Ruido trigonométrico 3D estable en GPUs móviles (sin artefactos de rayas)
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+
+      float noise3D(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+          f.z
+        );
+      }
+
+      float fbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 6; i++) {
+          v += a * noise3D(p);
+          p = p * 2.15 + vec3(1.7, 9.2, 4.3);
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      // Cráteres de impacto procedurales (centro hundido + borde elevado)
+      float craters(vec3 p) {
+        float h = 0.0;
+        for (int i = 0; i < 2; i++) {
+          float scale = (i == 0) ? 5.5 : 11.5;
+          vec3 q = p * scale;
+          vec3 cell = floor(q);
+          vec3 f = fract(q) - 0.5;
+          float rnd = hash(cell);
+          if (rnd > 0.35) {
+            float d = length(f);
+            float rad = 0.22 + rnd * 0.16;
+            float rim = smoothstep(rad + 0.07, rad, d) * smoothstep(rad - 0.06, rad, d);
+            float bowl = smoothstep(rad, 0.0, d);
+            h += (rim * 0.16 - bowl * 0.22) / (float(i) + 1.0);
+          }
+        }
+        return h;
+      }
+
+      void main() {
+        vec3 p = normalize(vPosition);
+        float lat = abs(p.y);
+
+        // Relieve procedural de respaldo suave y detallado con cráteres
+        float craterH = craters(p);
+        float procElev = (fbm(p * 3.4) - 0.5) * 1.45 - (p.y * 0.28) + craterH;
+        float canyon = 1.0 - smoothstep(0.0, 0.08, abs(p.y + 0.14) + abs(noise3D(p * 5.0) - 0.5) * 0.08);
+        procElev -= canyon * 0.28;
+
+        // Detalle fino para sombreado de relieve (bump)
+        float micro = (noise3D(p * 18.0) - 0.5) * 0.08;
+        float reliefMask = clamp((procElev + micro) * 0.9, -0.5, 0.5);
+
+        vec3 colorRedLow = vec3(0.48, 0.17, 0.07);
+        vec3 colorRedHigh = vec3(0.86, 0.46, 0.24);
+        vec3 colorCanyon = vec3(0.28, 0.09, 0.04);
+        vec3 procColor = mix(colorRedLow, colorRedHigh, smoothstep(-0.35, 0.45, procElev + micro));
+        procColor = mix(procColor, colorCanyon, canyon * 0.72);
+        // Sombreado sutil dentro de los cráteres y brillo en sus bordes
+        procColor *= (1.0 + craterH * 0.85);
+
+        // Si cargó el mapa real de Marte lo usamos como base de color y relieve
+        vec3 texColor = texture2D(uMarsMap, vUv).rgb;
+        float texLuma = dot(texColor, vec3(0.299, 0.587, 0.114));
+        float realElev = mix(-0.45, 0.55, texLuma) - (p.y * 0.18) + craterH * 0.45;
+
+        float baseElevation = mix(procElev, realElev, uHasMap);
+        vec3 surfaceColor = mix(procColor, texColor * (1.0 + craterH * 0.4), uHasMap);
+
+        // 1. Casquetes polares de hielo
+        float meltFactor = clamp((uTemperature + 65.0) / 95.0, 0.0, 1.0);
+        float iceThreshold = mix(0.58, 0.95, meltFactor);
+        float iceNoise = (noise3D(p * 10.0) - 0.5) * 0.12;
+        float isIce = smoothstep(iceThreshold - 0.05, iceThreshold + 0.05, lat + iceNoise);
+        surfaceColor = mix(surfaceColor, vec3(0.92, 0.96, 1.0), isIce);
+
+        // 2. Océano líquido (solo si hay agua inyectada y temperatura > -5°C)
+        float liquidRatio = smoothstep(-5.0, 8.0, uTemperature);
+        float hasWater = smoothstep(0.0, 1.0, uWaterInjected);
+        float seaLevel = mix(-2.0, mix(-0.35, 0.18, uWaterInjected * 0.01), liquidRatio * hasWater);
+        float isWater = 0.0;
+        if (baseElevation < seaLevel && isIce < 0.6) {
+          isWater = 1.0;
+          float depth = clamp((seaLevel - baseElevation) * 3.2, 0.0, 1.0);
+          vec3 shallowWater = vec3(0.08, 0.65, 0.75);
+          vec3 deepWater = mix(vec3(0.02, 0.15, 0.38), vec3(0.01, 0.25, 0.55), uPressure);
+          vec3 oceanCol = mix(shallowWater, deepWater, depth);
+          oceanCol += (noise3D(p * 24.0 + vec3(uTime * 0.2)) - 0.5) * 0.04;
+          surfaceColor = oceanCol;
+        }
+
+        // 3. Biosfera y vegetación
+        if (isWater < 0.5 && isIce < 0.4 && uBiosphere > 1.0) {
+          float distToWater = abs(baseElevation - seaLevel);
+          float moisture = clamp(1.0 - distToWater * 4.0, 0.0, 1.0) * (uWaterInjected > 10.0 ? 1.0 : 0.2);
+          float tempSuit = smoothstep(-5.0, 12.0, uTemperature) * (1.0 - smoothstep(30.0, 42.0, uTemperature));
+          float pressSuit = smoothstep(0.15, 0.65, uPressure);
+          float bioFactor = (uBiosphere / 100.0) * (moisture * 0.6 + 0.4) * tempSuit * pressSuit * smoothstep(0.85, 0.3, lat);
+          vec3 bioColor = mix(vec3(0.42, 0.52, 0.22), vec3(0.08, 0.45, 0.14), smoothstep(0.2, 0.8, bioFactor));
+          surfaceColor = mix(surfaceColor, bioColor, clamp(bioFactor * 1.35, 0.0, 0.95));
+        }
+
+        vec3 lightDir = normalize(uSunDirection);
+        // Perturbación de la normal para simular profundidad de cráteres y relieve
+        vec3 perturbedNormal = normalize(vNormal + vec3(reliefMask * 0.35, (craterH + micro) * 0.45, 0.0));
+        float diff = max(dot(perturbedNormal, lightDir), 0.0);
+        float rim = 1.0 - max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0);
+        vec3 atmoColor = mix(vec3(0.8, 0.4, 0.3), vec3(0.2, 0.6, 1.0), clamp(uPressure, 0.0, 1.0));
+        vec3 ambient = vec3(0.06, 0.07, 0.10) + atmoColor * (rim * 0.35 * uPressure);
+
+        float spec = 0.0;
+        if (isWater > 0.5) {
+          vec3 viewDir = normalize(-vPosition);
+          vec3 halfDir = normalize(lightDir + viewDir);
+          spec = pow(max(dot(vNormal, halfDir), 0.0), 32.0) * 0.7;
+        }
+
+        // Luces de ciudades en el lado oscuro cuando Marte es habitable
+        vec3 cityLights = vec3(0.0);
+        if (isWater < 0.5 && isIce < 0.4 && uBiosphere > 45.0 && uPressure > 0.6) {
+          float nightMask = smoothstep(0.18, -0.15, dot(vNormal, lightDir));
+          float nCity = noise3D(p * 26.0);
+          float lights = smoothstep(0.76, 0.90, nCity) * nightMask * ((uBiosphere - 45.0) / 55.0);
+          cityLights = vec3(1.0, 0.82, 0.45) * lights * 0.95;
+        }
+
+        gl_FragColor = vec4(surfaceColor * (diff + ambient) + vec3(spec) + cityLights, 1.0);
+      }
+    `;
+
+    const atmoVertexShader = `
+      varying vec3 vNormal;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const atmoFragmentShader = `
+      uniform float uPressure;
+      varying vec3 vNormal;
+      void main() {
+        float intensity = pow(0.68 - dot(vNormal, vec3(0, 0, 1.0)), 2.8);
+        vec3 col = mix(vec3(0.85, 0.45, 0.35), vec3(0.15, 0.58, 0.98), clamp(uPressure, 0.0, 1.0));
+        gl_FragColor = vec4(col, intensity * clamp(uPressure * 1.4, 0.12, 0.88));
+      }
+    `;
+  </script>
+
+  <!-- Lógica 3D y Física Planetaria -->
+  <script>
+    let scene, camera, renderer, marsGroup, planetMesh, cloudMesh, atmoMesh;
+    let marsMaterial, atmoMaterial, backgroundStarfield;
+    let activeComets = [], impactSparks = [];
+    const PLANET_RADIUS = 10.0;
+
+    let planetState = {
+      pressure: 0.01,
+      temperature: -62.0,
+      waterInjected: 0.0,
+      biosphere: 0.0,
+      oceanCoverage: 0.0,
+      habitability: 3.2
+    };
+
+    let orbitX = 0.12, orbitY = 0.55;
+    let isTouching = false, touchX = 0, touchY = 0;
+
+    function createProceduralStarfield() {
+      const count = 2500;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const u = Math.random(), v = Math.random();
+        const th = u * 2 * Math.PI, ph = Math.acos(2 * v - 1), r = 240 + (Math.random() - 0.5) * 40;
+        pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+        pos[i * 3 + 2] = r * Math.cos(ph);
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, transparent: true, opacity: 0.8 }));
+    }
+
+    function createCloudTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      for (let i = 0; i < 160; i++) {
+        const x = Math.random() * 512, y = 40 + Math.random() * 176, r = 10 + Math.random() * 28;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.42)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function init3DEnvironment() {
+      const container = document.getElementById('three-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || 400;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x03050a);
+
+      camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 1000);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      container.appendChild(renderer.domElement);
+
+      marsGroup = new THREE.Group();
+      scene.add(marsGroup);
+
+      backgroundStarfield = createProceduralStarfield();
+      scene.add(backgroundStarfield);
+
+      marsMaterial = new THREE.ShaderMaterial({
+        vertexShader: marsVertexShader,
+        fragmentShader: marsFragmentShader,
+        uniforms: {
+          uMarsMap: { value: null },
+          uHasMap: { value: 0.0 },
+          uTime: { value: 0 },
+          uPressure: { value: planetState.pressure },
+          uTemperature: { value: planetState.temperature },
+          uWaterInjected: { value: planetState.waterInjected },
+          uBiosphere: { value: planetState.biosphere },
+          uSunDirection: { value: new THREE.Vector3(1.0, 0.35, 0.8).normalize() }
+        }
+      });
+
+      // Carga de textura real de Marte (con fallback automático a procedural)
+      const texLoader = new THREE.TextureLoader();
+      texLoader.setCrossOrigin('anonymous');
+      texLoader.load(
+        'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/mars_1k_color.jpg',
+        (tex) => {
+          marsMaterial.uniforms.uMarsMap.value = tex;
+          marsMaterial.uniforms.uHasMap.value = 1.0;
+        },
+        undefined,
+        () => {
+          marsMaterial.uniforms.uHasMap.value = 0.0;
+        }
+      );
+
+      planetMesh = new THREE.Mesh(new THREE.SphereGeometry(PLANET_RADIUS, 72, 72), marsMaterial);
+      marsGroup.add(planetMesh);
+
+      cloudMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(PLANET_RADIUS * 1.018, 48, 48),
+        new THREE.MeshBasicMaterial({ map: createCloudTexture(), transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      marsGroup.add(cloudMesh);
+
+      atmoMaterial = new THREE.ShaderMaterial({
+        vertexShader: atmoVertexShader,
+        fragmentShader: atmoFragmentShader,
+        uniforms: { uPressure: { value: planetState.pressure } },
+        transparent: true, blending: THREE.AdditiveBlending, side: THREE.BackSide
+      });
+      atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(PLANET_RADIUS * 1.09, 48, 48), atmoMaterial);
+      marsGroup.add(atmoMesh);
+
+      container.addEventListener('pointerdown', e => { isTouching = true; touchX = e.clientX; touchY = e.clientY; });
+      window.addEventListener('pointerup', () => { isTouching = false; });
+      window.addEventListener('pointermove', e => {
+        if (!isTouching) return;
+        orbitY += (e.clientX - touchX) * 0.006;
+        orbitX = Math.max(-1.1, Math.min(1.1, orbitX + (e.clientY - touchY) * 0.006));
+        touchX = e.clientX; touchY = e.clientY;
+      });
+      window.addEventListener('resize', onResize);
+      recalculatePlanetaryState();
+    }
+
+    function onResize() {
+      const container = document.getElementById('three-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || 400;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function resetCameraAngle() { orbitX = 0.12; orbitY = 0.55; }
+    function handlePressureChange(val) { planetState.pressure = parseFloat(val); recalculatePlanetaryState(); }
+    function handleTempChange(val) { planetState.temperature = parseFloat(val); recalculatePlanetaryState(); }
+    function handleBioChange(val) { planetState.biosphere = parseFloat(val); recalculatePlanetaryState(); }
+
+    function recalculatePlanetaryState() {
+      document.getElementById('val-pressure').textContent = `${planetState.pressure.toFixed(2)} bar`;
+      document.getElementById('slider-pressure').value = planetState.pressure;
+      const sign = planetState.temperature > 0 ? '+' : '';
+      document.getElementById('val-temp').textContent = `${sign}${planetState.temperature.toFixed(0)}°C`;
+      document.getElementById('slider-temp').value = planetState.temperature;
+      document.getElementById('val-bio').textContent = `${planetState.biosphere.toFixed(0)}%`;
+      document.getElementById('slider-bio').value = planetState.biosphere;
+
+      const meltEff = Math.max(0, Math.min(1, (planetState.temperature + 5) / 20));
+      planetState.oceanCoverage = Math.min(68, (planetState.waterInjected * 0.65) * meltEff);
+      document.getElementById('telem-ocean').textContent = `${planetState.oceanCoverage.toFixed(1)}%`;
+
+      const bioPct = Math.min(85, (planetState.biosphere / 100) * (planetState.oceanCoverage > 2 ? 1 : 0.25) * meltEff * 100);
+      document.getElementById('telem-bio').textContent = `${bioPct.toFixed(1)}%`;
+
+      const rad = Math.max(3, 240 * Math.exp(-planetState.pressure * 3.2));
+      document.getElementById('telem-rad').textContent = `${rad.toFixed(0)} mSv`;
+
+      const o2 = Math.min(21.4, bioPct * 0.24 + (planetState.pressure > 0.5 ? 2.5 : 0.13));
+      const co2 = Math.max(0.04, 95.3 - o2 * 3.8 - planetState.pressure * 22);
+      const n2 = Math.min(78, 2.7 + planetState.pressure * 48);
+      document.getElementById('gas-co2').textContent = `CO₂: ${co2.toFixed(1)}%`;
+      document.getElementById('gas-n2').textContent = `N₂: ${n2.toFixed(1)}%`;
+      document.getElementById('gas-o2').textContent = `O₂: ${o2.toFixed(1)}%`;
+      document.getElementById('gas-h2o').textContent = planetState.oceanCoverage > 5 ? 'H₂O: 1.2%' : 'H₂O: Traza';
+
+      let score = 0;
+      if (planetState.temperature >= -10 && planetState.temperature <= 35) score += 30 * (1 - Math.abs(planetState.temperature - 18) / 28);
+      if (planetState.pressure >= 0.1) score += 25 * Math.min(1, planetState.pressure / 0.9);
+      score += Math.min(25, planetState.oceanCoverage * 0.5) + Math.min(20, o2);
+      planetState.habitability = Math.max(2.5, Math.min(99.4, score));
+
+      const habLabel = document.getElementById('badge-hab-label');
+      const habDot = document.getElementById('badge-hab-dot');
+      const habBox = document.getElementById('badge-hab-container');
+
+      if (planetState.habitability >= 75) {
+        habLabel.textContent = `Hab.: ${planetState.habitability.toFixed(1)}% (Paraíso)`;
+        habLabel.className = 'mono text-[10px] font-bold text-emerald-300 whitespace-nowrap';
+        habDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
+        habBox.className = 'px-2 py-0.5 rounded-lg bg-slate-900/90 flex items-center gap-1.5 border border-emerald-500/70 pulse-eden shrink-0';
+      } else if (planetState.habitability >= 40) {
+        habLabel.textContent = `Hab.: ${planetState.habitability.toFixed(1)}% (Soportable)`;
+        habLabel.className = 'mono text-[10px] font-bold text-cyan-300 whitespace-nowrap';
+        habDot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
+        habBox.className = 'px-2 py-0.5 rounded-lg bg-slate-900/90 flex items-center gap-1.5 border border-cyan-500/50 shrink-0';
+      } else {
+        habLabel.textContent = `Hab.: ${planetState.habitability.toFixed(1)}% (Hostil)`;
+        habLabel.className = 'mono text-[10px] font-bold text-rose-300 whitespace-nowrap';
+        habDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping';
+        habBox.className = 'px-2 py-0.5 rounded-lg bg-slate-900/90 flex items-center gap-1.5 border border-rose-500/40 shrink-0';
+      }
+
+      if (marsMaterial) {
+        marsMaterial.uniforms.uPressure.value = planetState.pressure;
+        marsMaterial.uniforms.uTemperature.value = planetState.temperature;
+        marsMaterial.uniforms.uWaterInjected.value = planetState.waterInjected;
+        marsMaterial.uniforms.uBiosphere.value = planetState.biosphere;
+      }
+      if (atmoMaterial) atmoMaterial.uniforms.uPressure.value = planetState.pressure;
+      if (cloudMesh) cloudMesh.material.opacity = Math.min(0.7, planetState.pressure * 0.35 + planetState.oceanCoverage * 0.007);
+      sound.updateDynamics(planetState.pressure, planetState.oceanCoverage / 100);
+    }
+
+    function launchCometStrike() {
+      const th = Math.random() * Math.PI * 2, ph = (Math.random() - 0.5) * Math.PI;
+      const startPos = new THREE.Vector3(44 * Math.cos(ph) * Math.cos(th), 44 * Math.sin(ph), 44 * Math.cos(ph) * Math.sin(th));
+      const targetPos = new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 2).normalize().multiplyScalar(PLANET_RADIUS);
+
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe0f7fa })));
+      const trail = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.9, 5.0, 8).rotateX(Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending })
+      );
+      trail.position.z = -2.5;
+      g.add(trail);
+      g.position.copy(startPos);
+      g.lookAt(targetPos);
+      marsGroup.add(g);
+
+      activeComets.push({ group: g, start: startPos, target: targetPos, progress: 0, speed: 0.04 });
+    }
+
+    function createImpactDetonation(pos) {
+      sound.playCometImpactSound();
+      planetState.waterInjected = Math.min(100, planetState.waterInjected + 18);
+      planetState.pressure = Math.min(1.5, planetState.pressure + 0.04);
+      planetState.temperature = Math.min(35, planetState.temperature + 2.5);
+      recalculatePlanetaryState();
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.2, 1.8, 24),
+        new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide, transparent: true, opacity: 1, blending: THREE.AdditiveBlending })
+      );
+      ring.position.copy(pos);
+      ring.lookAt(0, 0, 0);
+      marsGroup.add(ring);
+      impactSparks.push({ mesh: ring, scale: 1, opacity: 1, lifetime: 0 });
+    }
+
+    function applyPreset(key) {
+      if (key === 'pristine') { planetState.pressure = 0.01; planetState.temperature = -62; planetState.waterInjected = 0; planetState.biosphere = 0; }
+      else if (key === 'liquid') { planetState.pressure = 0.45; planetState.temperature = 4; planetState.waterInjected = 65; planetState.biosphere = 15; }
+      else if (key === 'eden') { planetState.pressure = 1.02; planetState.temperature = 18; planetState.waterInjected = 95; planetState.biosphere = 85; }
+      recalculatePlanetaryState();
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const time = clock.getElapsedTime();
+
+      const isPortrait = window.innerWidth < window.innerHeight;
+      const camDist = isPortrait ? 34 : 27;
+      const targetX = Math.sin(orbitY) * camDist * Math.cos(orbitX);
+      const targetZ = Math.cos(orbitY) * camDist * Math.cos(orbitX);
+      const targetY = Math.max(-12, (camDist * 0.7) * Math.sin(orbitX));
+
+      camera.position.x += (targetX - camera.position.x) * 0.08;
+      camera.position.y += (targetY - camera.position.y) * 0.08;
+      camera.position.z += (targetZ - camera.position.z) * 0.08;
+      camera.lookAt(0, 0, 0);
+
+      if (planetMesh) planetMesh.rotation.y += delta * 0.05;
+      if (cloudMesh) cloudMesh.rotation.y += delta * 0.065;
+      if (backgroundStarfield) backgroundStarfield.rotation.y += delta * 0.004;
+      if (marsMaterial) marsMaterial.uniforms.uTime.value = time;
+
+      for (let i = activeComets.length - 1; i >= 0; i--) {
+        const c = activeComets[i];
+        c.progress += c.speed * delta * 60;
+        c.group.position.lerpVectors(c.start, c.target, c.progress);
+        if (c.progress >= 1) {
+          createImpactDetonation(c.target);
+          marsGroup.remove(c.group);
+          activeComets.splice(i, 1);
+        }
+      }
+
+      for (let i = impactSparks.length - 1; i >= 0; i--) {
+        const s = impactSparks[i];
+        s.lifetime += delta * 2.2;
+        s.scale += delta * 7.5;
+        s.mesh.scale.setScalar(s.scale);
+        s.mesh.material.opacity = Math.max(0, 1 - s.lifetime);
+        if (s.lifetime >= 1) {
+          marsGroup.remove(s.mesh);
+          impactSparks.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      init3DEnvironment();
+      animate();
+    };
+  </script>
+</body>
+</html>

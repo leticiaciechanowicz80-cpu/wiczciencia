@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#040814">
+  <title>Rayos 3D • Laboratorio 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: #040814; color: #f8fafc; font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-title { font-family: 'Fredoka', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    #flash {
+      pointer-events: none; opacity: 0; transition: opacity 0.08s ease-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+
+  <div id="flash" class="fixed inset-0 z-40 bg-sky-100 mix-blend-screen"></div>
+
+  <!-- Barra superior -->
+  <header class="shrink-0 z-20 bg-slate-950/90 border-b border-sky-500/20 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="tornado-menu.html" title="Volver a Tornados" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="font-title text-sm sm:text-base font-bold text-white leading-none truncate">
+          Rayos <span class="text-amber-300">3D</span>
+        </h1>
+        <p class="mono text-[9px] text-sky-400 font-bold mt-0.5 truncate">TORMENTAS ELÉCTRICAS</p>
+      </div>
+    </div>
+
+    <button id="audioBtn" onclick="toggleAudio()" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center text-xs active:scale-95 transition" title="Sonido">
+      <i id="audioIcon" class="fa-solid fa-volume-xmark"></i>
+    </button>
+  </header>
+
+  <!-- Escenario de tormenta -->
+  <main class="relative flex-1 min-h-0 w-full overflow-hidden">
+    <canvas id="stormCanvas" class="w-full h-full block"></canvas>
+    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/80 mono text-[10px] text-amber-300 pointer-events-none">
+      Descargas: <strong id="boltCount" class="text-white">0</strong>
+    </div>
+  </main>
+
+  <!-- Controles inferiores -->
+  <footer class="shrink-0 z-20 bg-slate-950/90 border-t border-slate-800 px-3 pt-2.5 pb-3 space-y-2.5 backdrop-blur-md">
+    <div class="grid grid-cols-2 gap-2.5">
+      <button onclick="spawnBolt()" class="py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-bolt"></i> Lanzar Rayo
+      </button>
+      <button id="autoBtn" onclick="toggleAuto()" class="py-2.5 rounded-2xl bg-sky-600/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-cloud-bolt"></i> Auto: ON
+      </button>
+    </div>
+
+    <div class="flex items-center gap-3 text-[10px] mono text-slate-300">
+      <span class="shrink-0">Lluvia</span>
+      <input id="rainSlider" type="range" min="20" max="200" value="110" class="w-full accent-sky-400" oninput="setRainCount(this.value)">
+      <span id="rainVal" class="w-8 text-right text-sky-300 font-bold">110</span>
+    </div>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("stormCanvas");
+    const ctx = canvas.getContext("2d");
+    const flashEl = document.getElementById("flash");
+
+    let w = 0, h = 0, rainCount = 110, drops = [], bolts = [], totalBolts = 0;
+    let autoMode = true, autoTimer = 0, audioEnabled = false, audioCtx = null;
+
+    function resize() {
+      w = canvas.width = canvas.clientWidth || window.innerWidth;
+      h = canvas.height = canvas.clientHeight || 400;
+      initRain();
+    }
+    window.addEventListener("resize", resize);
+
+    function initRain() {
+      drops = [];
+      for (let i = 0; i < rainCount; i++) {
+        drops.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          len: 10 + Math.random() * 14,
+          speed: 7 + Math.random() * 8
+        });
+      }
+    }
+
+    function setRainCount(v) {
+      rainCount = Number(v);
+      document.getElementById("rainVal").textContent = rainCount;
+      initRain();
+    }
+
+    function toggleAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      audioEnabled = !audioEnabled;
+      document.getElementById("audioIcon").className = audioEnabled
+        ? "fa-solid fa-volume-high text-amber-300"
+        : "fa-solid fa-volume-xmark";
+    }
+
+    function playThunder() {
+      if (!audioEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const bufSize = audioCtx.sampleRate * 1.4;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.45));
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(320, now);
+      filter.frequency.exponentialRampToValueAtTime(65, now + 1.2);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.55, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 1.35);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    function createBranch(x, y, maxY, stepX, depth) {
+      const pts = [{ x, y }];
+      let cx = x, cy = y;
+      const extra = [];
+      while (cy < maxY) {
+        cx += (Math.random() - 0.5) * stepX;
+        cy += 12 + Math.random() * 22;
+        pts.push({ x: cx, y: cy });
+        if (depth > 0 && Math.random() < 0.22 && cy < maxY - 40) {
+          extra.push(...createBranch(cx, cy, Math.min(maxY, cy + 70 + Math.random() * 60), stepX * 1.15, depth - 1));
+        }
+      }
+      return [{ pts, depth }, ...extra];
+    }
+
+    function spawnBolt() {
+      const startX = w * (0.18 + Math.random() * 0.64);
+      const segs = createBranch(startX, 0, h * 0.92, 46, 2);
+      bolts.push({ segs, alpha: 1 });
+      totalBolts++;
+      document.getElementById("boltCount").textContent = totalBolts;
+
+      flashEl.style.opacity = "0.7";
+      setTimeout(() => { flashEl.style.opacity = "0"; }, 90);
+      playThunder();
+    }
+
+    function toggleAuto() {
+      autoMode = !autoMode;
+      const btn = document.getElementById("autoBtn");
+      btn.innerHTML = `<i class="fa-solid fa-cloud-bolt"></i> Auto: ${autoMode ? "ON" : "OFF"}`;
+      btn.className = autoMode
+        ? "py-2.5 rounded-2xl bg-sky-600/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5"
+        : "py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-400 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5";
+    }
+
+    function loop() {
+      // Cielo de tormenta
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#050b1a");
+      grad.addColorStop(0.55, "#0d1b36");
+      grad.addColorStop(1, "#060c18");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Nubes oscuras superiores
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc((w / 5) * i, 10, 68 + (i % 2) * 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Lluvia
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const d of drops) {
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - 2, d.y + d.len);
+        d.x -= 1.2;
+        d.y += d.speed;
+        if (d.y > h) { d.y = -d.len; d.x = Math.random() * w; }
+      }
+      ctx.stroke();
+
+      // Rayos
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        for (const s of b.segs) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(186, 230, 253, ${b.alpha})`;
+          ctx.shadowColor = "#38bdf8";
+          ctx.shadowBlur = s.depth === 2 ? 22 : 10;
+          ctx.lineWidth = s.depth === 2 ? 3.2 : (s.depth === 1 ? 1.8 : 1);
+          ctx.beginPath();
+          s.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+          ctx.restore();
+        }
+        b.alpha -= 0.045;
+        if (b.alpha <= 0) bolts.splice(i, 1);
+      }
+
+      if (autoMode) {
+        autoTimer--;
+        if (autoTimer <= 0) {
+          spawnBolt();
+          autoTimer = 110 + Math.floor(Math.random() * 160);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener("pointerdown", spawnBolt);
+    resize();
+    autoTimer = 45;
+    loop();
+  </script>
+</body>
+</html>

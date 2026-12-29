@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DinoLab | Atlas Símil 3D Interactivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1b2e24 0%, #0b1410 60%, #060a08 100%);
+      color: #f1f5f9;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      touch-action: manipulation;
+    }
+
+    /* Perspectiva 3D para el efecto de inclinación al mover el dedo o mouse */
+    .stage-3d {
+      perspective: 950px;
+    }
+
+    .dino-card {
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out;
+    }
+
+    /* Respiración suave para que nunca esté quieto */
+    @keyframes breathe {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.032) translateY(-5px); }
+    }
+
+    .dino-breathe {
+      animation: breathe 4.2s ease-in-out infinite;
+    }
+
+    /* Pulso de los puntos interactivos (hotspots) */
+    @keyframes hotspot-pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); }
+      70% { transform: scale(1.12); box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+    }
+
+    .hotspot {
+      animation: hotspot-pulse 2s infinite;
+    }
+
+    /* Vibración corta al rugir */
+    @keyframes roar-shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+
+    .shake {
+      animation: roar-shake 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col items-center justify-between p-3 sm:p-4 select-none">
+
+  <!-- Encabezado y selector de dinosaurios -->
+  <header class="w-full max-w-md shrink-0 space-y-2">
+    <div class="flex items-center justify-between bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="dinosaurios-menu.html" title="Volver a Dinosaurios" class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0 active:scale-95 transition text-sm">
+          ←
+        </a>
+        <div class="min-w-0">
+          <span id="dinoEra" class="block text-[10px] font-bold uppercase tracking-widest text-amber-400 truncate">Era Cretácica • Atlas Símil 3D</span>
+          <h1 id="dinoName" class="text-base sm:text-lg font-extrabold text-white leading-tight truncate">Tyrannosaurus Rex</h1>
+        </div>
+      </div>
+      <span id="dinoDiet" class="shrink-0 ml-2 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[11px] font-bold">
+        Carnívoro
+      </span>
+    </div>
+
+    <!-- Selector deslizable de los 6 dinosaurios -->
+    <div id="dinoTabs" class="flex gap-2 overflow-x-auto pb-0.5" style="scrollbar-width: none;">
+      <button id="tab-trex" onclick="selectDino('trex')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-amber-400 text-slate-950 border-amber-300 shadow">
+        🦖 T-Rex
+      </button>
+      <button id="tab-triceratops" onclick="selectDino('triceratops')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10">
+        🦕 Triceratops
+      </button>
+      <button id="tab-estegosaurio" onclick="selectDino('estegosaurio')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10">
+        🌿 Estegosaurio
+      </button>
+      <button id="tab-velociraptor" onclick="selectDino('velociraptor')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10">
+        ⚡ Velociraptor
+      </button>
+      <button id="tab-espinosaurio" onclick="selectDino('espinosaurio')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10">
+        🐊 Espinosaurio
+      </button>
+      <button id="tab-braquiosaurio" onclick="selectDino('braquiosaurio')" class="shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10">
+        🌳 Braquiosaurio
+      </button>
+    </div>
+  </header>
+
+  <!-- Escenario 3D Interactivo (se adapta al espacio disponible sin scroll) -->
+  <main class="w-full max-w-md flex-1 min-h-0 flex flex-col items-center justify-center gap-2.5 my-2 stage-3d">
+    <div id="dinoStage" class="dino-card relative w-full flex-1 min-h-0 rounded-3xl bg-gradient-to-b from-emerald-950/60 to-black/75 border border-white/10 shadow-2xl overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing">
+
+      <!-- Luz de fondo decorativa -->
+      <div id="stageGlow" class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(251,191,36,0.14),transparent_65%)] pointer-events-none"></div>
+
+      <!-- Imagen símil 3D (con fallback) -->
+      <img
+        id="dinoImg"
+        src="../img/tiranosaurio-rex.webp"
+        onerror="this.onerror=null; this.src='https://i.ibb.co/93wvn4gG/file-00000000f4b4920eb886644d31226ecd.png';"
+        alt="Tyrannosaurus Rex 3D"
+        class="dino-breathe w-[94%] h-[94%] object-contain select-none pointer-events-none drop-shadow-[0_22px_30px_rgba(0,0,0,0.85)]"
+      />
+
+      <!-- Contenedor dinámico de hotspots -->
+      <div id="hotspotLayer" class="absolute inset-0 pointer-events-none"></div>
+
+      <!-- Aviso sutil de interacción -->
+      <div class="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/60 border border-white/10 text-[10px] text-slate-300 backdrop-blur-sm pointer-events-none whitespace-nowrap">
+        Deslizá para inclinar • Tocá los números
+      </div>
+    </div>
+
+    <!-- Tarjeta compacta de información -->
+    <div id="infoCard" class="w-full shrink-0 bg-white/10 border border-white/15 backdrop-blur-md rounded-2xl px-3.5 py-2.5 transition-all duration-300">
+      <div class="flex items-center justify-between gap-2 mb-0.5">
+        <h2 id="infoTitle" class="text-xs sm:text-sm font-extrabold text-amber-300 truncate">Tocá un punto del dinosaurio</h2>
+        <span id="infoBadge" class="shrink-0 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-slate-200">Dato Curioso</span>
+      </div>
+      <p id="infoText" class="text-[11px] sm:text-xs text-slate-200 leading-snug line-clamp-3">
+        El Tyrannosaurus Rex vivió hace unos 66 millones de años. Pesaba hasta 9 toneladas y medía más de 12 metros de largo.
+      </p>
+    </div>
+  </main>
+
+  <!-- Botones inferiores -->
+  <footer class="w-full max-w-md shrink-0 flex gap-2.5">
+    <button
+      onclick="playRoar()"
+      class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-orange-900/40 transition flex items-center justify-center gap-2"
+    >
+      <span>🔊</span>
+      <span id="roarLabel">¡Escuchar Rugido!</span>
+    </button>
+    <button
+      onclick="resetTilt()"
+      class="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white font-bold text-xs transition"
+    >
+      Centrar
+    </button>
+  </footer>
+
+  <script>
+    const DINOSAURS = {
+      trex: {
+        name: "Tyrannosaurus Rex",
+        era: "Cretácico • Atlas Símil 3D",
+        diet: "Carnívoro",
+        dietClass: "bg-rose-500/20 border-rose-400/30 text-rose-300",
+        tabActive: "bg-amber-400 text-slate-950 border-amber-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(251,191,36,0.18), transparent 65%)",
+        roarLabel: "¡Escuchar Rugido!",
+        img: "../img/tiranosaurio-rex.webp",
+        fallback: "https://i.ibb.co/93wvn4gG/file-00000000f4b4920eb886644d31226ecd.png",
+        defaultInfo: {
+          title: "Tocá un punto del T-Rex",
+          badge: "Dato Curioso",
+          text: "Vivió hace unos 66 millones de años. Pesaba hasta 9 toneladas y medía más de 12 metros de largo."
+        },
+        hotspots: [
+          {
+            id: 1, top: "24%", left: "78%",
+            title: "1. Cráneo y Mordida", badge: "6 Toneladas",
+            text: "Su cráneo medía 1,5 metros y tenía dientes serrados del tamaño de una banana. ¡Su mordida era de las más fuertes de la historia!"
+          },
+          {
+            id: 2, top: "52%", left: "60%",
+            title: "2. Brazos Cortos y Fuertes", badge: "200 kg c/u",
+            text: "Aunque parecían chiquitos, cada brazo era muy musculoso y tenía dos garras afiladas para sujetar presas."
+          },
+          {
+            id: 3, top: "48%", left: "22%",
+            title: "3. Cola de Equilibrio", badge: "Contrapeso",
+            text: "Su pesada cola actuaba como contrapeso para equilibrar su enorme cabeza al caminar o girar rápido."
+          }
+        ],
+        sound: { startFreq: 120, endFreq: 48, filterStart: 460, duration: 1.1 }
+      },
+      triceratops: {
+        name: "Triceratops",
+        era: "Cretácico • Atlas Símil 3D",
+        diet: "Herbívoro",
+        dietClass: "bg-emerald-500/20 border-emerald-400/30 text-emerald-300",
+        tabActive: "bg-emerald-400 text-slate-950 border-emerald-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(52,211,153,0.18), transparent 65%)",
+        roarLabel: "¡Escuchar Bramido!",
+        img: "../img/triceratops.webp",
+        fallback: "https://placehold.co/700x500/132a1e/34d399?text=Triceratops+3D",
+        defaultInfo: {
+          title: "Tocá un punto del Triceratops",
+          badge: "Dato Curioso",
+          text: "Su nombre significa 'cara con tres cuernos'. Era un gigante herbívoro que podía pesar más de 10 toneladas."
+        },
+        hotspots: [
+          {
+            id: 1, top: "24%", left: "62%",
+            title: "1. Gran Gola Ósea", badge: "Escudo natural",
+            text: "Su collar de hueso protegía el cuello de mordidas y servía para intimidar a depredadores o comunicarse."
+          },
+          {
+            id: 2, top: "33%", left: "82%",
+            title: "2. Tres Cuernos Defensivos", badge: "Hasta 1 metro",
+            text: "Sus dos cuernos sobre los ojos medían casi un metro y le servían para defenderse del mismísimo T-Rex."
+          },
+          {
+            id: 3, top: "53%", left: "80%",
+            title: "3. Pico de Loro", badge: "Herbívoro",
+            text: "Tenía un pico muy duro ideal para cortar ramas bajas, helechos y plantas fibrosas."
+          }
+        ],
+        sound: { startFreq: 90, endFreq: 38, filterStart: 280, duration: 0.95 }
+      },
+      estegosaurio: {
+        name: "Estegosaurio",
+        era: "Jurásico • Atlas Símil 3D",
+        diet: "Herbívoro",
+        dietClass: "bg-emerald-500/20 border-emerald-400/30 text-emerald-300",
+        tabActive: "bg-orange-400 text-slate-950 border-orange-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(251,146,60,0.20), transparent 65%)",
+        roarLabel: "¡Escuchar Bramido!",
+        img: "../img/estegosaurio.webp",
+        fallback: "https://placehold.co/700x500/1c1917/fb923c?text=Estegosaurio+3D",
+        defaultInfo: {
+          title: "Tocá un punto del Estegosaurio",
+          badge: "Dato Curioso",
+          text: "Medía unos 9 metros de largo, pero su cerebro era apenas del tamaño de una nuez."
+        },
+        hotspots: [
+          {
+            id: 1, top: "24%", left: "50%",
+            title: "1. Placas Dorsales", badge: "17 placas",
+            text: "Tenía grandes placas de hueso en el lomo. Servían para regular su temperatura corporal y asustar enemigos."
+          },
+          {
+            id: 2, top: "48%", left: "16%",
+            title: "2. Cola con Púas", badge: "Thagomizer",
+            text: "Al final de su cola tenía cuatro púas muy afiladas que usaba como arma defensiva contra depredadores."
+          },
+          {
+            id: 3, top: "52%", left: "82%",
+            title: "3. Cabeza Baja", badge: "Plantas bajas",
+            text: "Sus patas delanteras eran más cortas que las traseras, por lo que comía helechos y arbustos cerca del suelo."
+          }
+        ],
+        sound: { startFreq: 85, endFreq: 42, filterStart: 260, duration: 0.9 }
+      },
+      velociraptor: {
+        name: "Velociraptor",
+        era: "Cretácico • Atlas Símil 3D",
+        diet: "Carnívoro",
+        dietClass: "bg-rose-500/20 border-rose-400/30 text-rose-300",
+        tabActive: "bg-sky-400 text-slate-950 border-sky-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(56,189,248,0.18), transparent 65%)",
+        roarLabel: "¡Escuchar Chillido!",
+        img: "../img/velociraptor.webp",
+        fallback: "https://placehold.co/700x500/0f172a/38bdf8?text=Velociraptor+3D",
+        defaultInfo: {
+          title: "Tocá un punto del Velociraptor",
+          badge: "Dato Curioso",
+          text: "Era rápido, ágil y tenía plumas en el cuerpo. En la vida real medía como un pavo grande, pero con garras temibles."
+        },
+        hotspots: [
+          {
+            id: 1, top: "24%", left: "78%",
+            title: "1. Hocico Largo y Agudo", badge: "Cazador ágil",
+            text: "Tenía un cráneo liviano y unos 80 dientes pequeños curvados hacia atrás para no soltar a su presa."
+          },
+          {
+            id: 2, top: "74%", left: "44%",
+            title: "2. Garra en Hoz", badge: "Arma clave",
+            text: "En cada pata trasera llevaba una enorme garra curva retráctil que levantaba del suelo al correr."
+          },
+          {
+            id: 3, top: "40%", left: "26%",
+            title: "3. Plumas y Cola Rígida", badge: "Equilibrio",
+            text: "Sus plumas le daban calor y color, mientras su cola rígida lo ayudaba a girar a toda velocidad."
+          }
+        ],
+        sound: { startFreq: 380, endFreq: 160, filterStart: 950, duration: 0.6 }
+      },
+      espinosaurio: {
+        name: "Espinosaurio",
+        era: "Cretácico • Atlas Símil 3D",
+        diet: "Carnívoro",
+        dietClass: "bg-rose-500/20 border-rose-400/30 text-rose-300",
+        tabActive: "bg-teal-400 text-slate-950 border-teal-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(45,212,191,0.18), transparent 65%)",
+        roarLabel: "¡Escuchar Rugido!",
+        img: "../img/espinosaurio.webp",
+        fallback: "https://placehold.co/700x500/042f2e/2dd4bf?text=Espinosaurio+3D",
+        defaultInfo: {
+          title: "Tocá un punto del Espinosaurio",
+          badge: "Dato Curioso",
+          text: "¡Fue el dinosaurio carnívoro más largo conocido! Medía hasta 15 metros y era excelente nadador."
+        },
+        hotspots: [
+          {
+            id: 1, top: "24%", left: "48%",
+            title: "1. Vela Dorsal Gigante", badge: "Hasta 1,8 m",
+            text: "Su enorme vela formada por espinas óseas ayudaba a regular el calor y a exhibirse ante otros espinosaurios."
+          },
+          {
+            id: 2, top: "36%", left: "82%",
+            title: "2. Hocico de Cocodrilo", badge: "Pescador",
+            text: "Tenía un hocico largo con dientes cónicos ideales para atrapar peces gigantes en ríos y lagos."
+          },
+          {
+            id: 3, top: "55%", left: "20%",
+            title: "3. Cola para Nadar", badge: "Semiacuático",
+            text: "Su cola alta y aplanada funcionaba como una paleta para impulsarse dentro del agua."
+          }
+        ],
+        sound: { startFreq: 105, endFreq: 40, filterStart: 380, duration: 1.15 }
+      },
+      braquiosaurio: {
+        name: "Braquiosaurio",
+        era: "Jurásico • Atlas Símil 3D",
+        diet: "Herbívoro",
+        dietClass: "bg-emerald-500/20 border-emerald-400/30 text-emerald-300",
+        tabActive: "bg-lime-400 text-slate-950 border-lime-300 shadow",
+        glow: "radial-gradient(circle at center, rgba(163,230,53,0.18), transparent 65%)",
+        roarLabel: "¡Escuchar Llamado!",
+        img: "../img/braquiosaurio.webp",
+        fallback: "https://placehold.co/700x500/1a2e05/a3e635?text=Braquiosaurio+3D",
+        defaultInfo: {
+          title: "Tocá un punto del Braquiosaurio",
+          badge: "Dato Curioso",
+          text: "Era tan alto como un edificio de 4 pisos y podía comer las hojas de la copa de los árboles más altos."
+        },
+        hotspots: [
+          {
+            id: 1, top: "18%", left: "66%",
+            title: "1. Cuello Gigante", badge: "9 metros",
+            text: "Su largo cuello le permitía alcanzar comida a más de 12 metros de altura sin esfuerzo."
+          },
+          {
+            id: 2, top: "58%", left: "48%",
+            title: "2. Patas Delanteras Altas", badge: "Su nombre",
+            text: "Braquiosaurio significa 'lagarto brazo', porque sus patas de adelante eran más largas que las de atrás."
+          },
+          {
+            id: 3, top: "68%", left: "22%",
+            title: "3. Cuerpo Colosal", badge: "40+ toneladas",
+            text: "Tenía un corazón enorme para bombear sangre hasta su cabeza y necesitaba comer cientos de kilos de plantas por día."
+          }
+        ],
+        sound: { startFreq: 75, endFreq: 35, filterStart: 220, duration: 1.25 }
+      }
+    };
+
+    let currentDinoKey = 'trex';
+
+    function selectDino(key) {
+      const dino = DINOSAURS[key];
+      if (!dino) return;
+      currentDinoKey = key;
+
+      // Actualizar pestañas
+      Object.keys(DINOSAURS).forEach((k) => {
+        const tab = document.getElementById('tab-' + k);
+        if (!tab) return;
+        tab.className = k === key
+          ? `shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition ${DINOSAURS[k].tabActive}`
+          : "shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold border transition bg-white/5 text-slate-300 border-white/10 hover:bg-white/10";
+      });
+
+      // Actualizar encabezado, dieta, botón de audio y resplandor
+      document.getElementById('dinoEra').textContent = dino.era;
+      document.getElementById('dinoName').textContent = dino.name;
+      const dietEl = document.getElementById('dinoDiet');
+      dietEl.textContent = dino.diet;
+      dietEl.className = `shrink-0 ml-2 px-2.5 py-1 rounded-full border text-[11px] font-bold ${dino.dietClass}`;
+      document.getElementById('roarLabel').textContent = dino.roarLabel;
+      document.getElementById('stageGlow').style.background = dino.glow;
+
+      // Actualizar imagen con fallback
+      const img = document.getElementById('dinoImg');
+      img.onerror = function () {
+        this.onerror = null;
+        this.src = dino.fallback;
+      };
+      img.src = dino.img;
+      img.alt = dino.name + ' 3D';
+
+      // Renderizar los 3 puntos interactivos (hotspots)
+      const layer = document.getElementById('hotspotLayer');
+      layer.innerHTML = '';
+      dino.hotspots.forEach((h) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot pointer-events-auto absolute w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs border-2 border-white shadow-lg flex items-center justify-center active:scale-90 transition';
+        btn.style.top = h.top;
+        btn.style.left = h.left;
+        btn.textContent = h.id;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showInfo(h);
+        });
+        layer.appendChild(btn);
+      });
+
+      // Resetear tarjeta de información e inclinación
+      showInfo(dino.defaultInfo);
+      resetTilt();
+    }
+
+    function showInfo(data) {
+      document.getElementById('infoTitle').textContent = data.title;
+      document.getElementById('infoBadge').textContent = data.badge;
+      document.getElementById('infoText').textContent = data.text;
+    }
+
+    // Efecto de paralaje / inclinación 3D con mouse y touch
+    const stage = document.getElementById('dinoStage');
+    let isDragging = false;
+
+    function applyTilt(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      const x = (clientX - rect.left) / rect.width - 0.5;
+      const y = (clientY - rect.top) / rect.height - 0.5;
+      const rotateY = x * 22;
+      const rotateX = -y * 22;
+      stage.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    }
+
+    function resetTilt() {
+      stage.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      isDragging = true;
+      applyTilt(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      applyTilt(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+      resetTilt();
+    });
+
+    // Rugido / Bramido procedural con Web Audio API
+    let audioCtx = null;
+    function playRoar() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const cfg = DINOSAURS[currentDinoKey].sound;
+        const now = audioCtx.currentTime;
+
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(cfg.startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(cfg.endFreq, now + cfg.duration * 0.85);
+
+        oscGain.gain.setValueAtTime(0.01, now);
+        oscGain.gain.linearRampToValueAtTime(0.32, now + 0.12);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + cfg.duration);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(cfg.filterStart, now);
+        filter.frequency.exponentialRampToValueAtTime(110, now + cfg.duration);
+
+        osc.connect(filter);
+        filter.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + cfg.duration + 0.05);
+
+        // Vibración visual de la escena
+        stage.classList.remove('shake');
+        void stage.offsetWidth;
+        stage.classList.add('shake');
+      } catch (err) {
+        console.error('No se pudo reproducir el audio:', err);
+      }
+    }
+
+    // Iniciar con T-Rex
+    selectDino('trex');
+  </script>
+</body>
+</html>

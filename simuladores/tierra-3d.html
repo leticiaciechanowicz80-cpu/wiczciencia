@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Planeta Tierra 3D • Laboratorio 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #020612;
+      color: #f8fafc;
+      margin: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--sat);
+      padding-bottom: var(--sab);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .title-font { font-family: 'Orbitron', sans-serif; }
+    .bar-glass { background: rgba(6, 12, 26, 0.94); border-color: rgba(56, 189, 248, 0.25); }
+    input[type=range] { -webkit-appearance: none; appearance: none; background: #141b2e; height: 6px; border-radius: 9999px; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #38bdf8; cursor: pointer; box-shadow: 0 0 10px #38bdf8; }
+  </style>
+</head>
+<body>
+  <header class="bar-glass border-b px-2.5 py-2 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="planetas-menu.html" title="Volver a Planetas" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="title-font font-black text-xs sm:text-sm tracking-wide text-white truncate">
+          TIERRA <span class="text-sky-400">3D</span>
+        </h1>
+        <p class="mono text-[9px] text-emerald-300 font-bold truncate">NUESTRO PLANETA AZUL</p>
+      </div>
+    </div>
+    <button onclick="resetView()" class="h-8 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+      <i class="fa-solid fa-crosshairs text-[10px]"></i> Centrar
+    </button>
+  </header>
+
+  <main class="relative flex-1 min-h-0 w-full bg-[#020612] overflow-hidden">
+    <div id="three-container" class="w-full h-full touch-none cursor-grab active:cursor-grabbing"></div>
+  </main>
+
+  <footer class="bar-glass border-t px-3 pt-2 pb-2.5 space-y-2 shrink-0 z-20">
+    <div class="grid grid-cols-3 gap-1.5 text-center mono text-[9px]">
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl py-1.5">
+        <span class="text-slate-400 block">ÁGUA</span>
+        <strong class="text-sky-300 text-xs">71%</strong>
+      </div>
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl py-1.5">
+        <span class="text-slate-400 block">TEMP. MEDIA</span>
+        <strong class="text-emerald-300 text-xs">15 °C</strong>
+      </div>
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl py-1.5">
+        <span class="text-slate-400 block">SATÉLITE</span>
+        <strong class="text-amber-200 text-xs">Luna</strong>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <div class="flex justify-between text-[10px] mb-0.5">
+          <span class="font-semibold text-slate-200">Rotación</span>
+          <span id="val-rot" class="mono font-bold text-sky-300">1.0x</span>
+        </div>
+        <input type="range" min="0" max="4" step="0.2" value="1" class="w-full" oninput="rotSpeed=parseFloat(this.value); document.getElementById('val-rot').textContent=rotSpeed.toFixed(1)+'x'">
+      </div>
+      <div>
+        <div class="flex justify-between text-[10px] mb-0.5">
+          <span class="font-semibold text-slate-200">Ángulo Solar</span>
+          <span id="val-sun" class="mono font-bold text-amber-300">Día</span>
+        </div>
+        <input type="range" min="0" max="360" step="1" value="45" class="w-full" oninput="updateSunAngle(this.value)">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1.5">
+      <button id="btn-clouds" onclick="toggleClouds()" class="py-1.5 rounded-xl bg-sky-950/70 border border-sky-500/50 text-sky-200 font-bold text-[10px]">☁️ Nubes: ON</button>
+      <button id="btn-moon" onclick="toggleMoon()" class="py-1.5 rounded-xl bg-sky-950/70 border border-sky-500/50 text-sky-200 font-bold text-[10px]">🌕 Luna: ON</button>
+      <button id="btn-atmo" onclick="toggleAtmo()" class="py-1.5 rounded-xl bg-sky-950/70 border border-sky-500/50 text-sky-200 font-bold text-[10px]">✨ Atmós.: ON</button>
+    </div>
+  </footer>
+
+  <script>
+    let scene, camera, renderer, earthMesh, cloudMesh, atmoMesh, moonGroup, moonMesh, sunLight;
+    let rotSpeed = 1.0, showClouds = true, showMoon = true, showAtmo = true;
+    let orbitX = 0.25, orbitY = 0.4, isDragging = false, lastX = 0, lastY = 0;
+
+    function createEarthCanvas() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0369a1'; ctx.fillRect(0, 0, 512, 256);
+      // Continentes estilizados
+      ctx.fillStyle = '#15803d';
+      const blobs = [
+        [95, 70, 48, 28], [135, 130, 30, 42], [250, 72, 62, 26],
+        [268, 128, 38, 45], [360, 82, 72, 34], [415, 175, 28, 20]
+      ];
+      blobs.forEach(([x, y, rx, ry]) => {
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0.2, 0, Math.PI * 2); ctx.fill();
+      });
+      // Casquetes polares
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, 0, 512, 18); ctx.fillRect(0, 238, 512, 18);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createCloudsCanvas() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      for (let i = 0; i < 120; i++) {
+        const x = Math.random() * 512, y = 25 + Math.random() * 206, r = 10 + Math.random() * 28;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function init() {
+      const container = document.getElementById('three-container');
+      const w = container.clientWidth || window.innerWidth, h = container.clientHeight || 400;
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      container.appendChild(renderer.domElement);
+
+      // Estrellas
+      const sGeo = new THREE.BufferGeometry();
+      const sPos = new Float32Array(2000 * 3);
+      for (let i = 0; i < sPos.length; i += 3) {
+        const r = 180 + Math.random() * 80, t = Math.random() * Math.PI * 2, p = Math.acos(2 * Math.random() - 1);
+        sPos[i] = r * Math.sin(p) * Math.cos(t); sPos[i + 1] = r * Math.sin(p) * Math.sin(t); sPos[i + 2] = r * Math.cos(p);
+      }
+      sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+      scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.1 })));
+
+      scene.add(new THREE.AmbientLight(0x334155, 0.55));
+      sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+      sunLight.position.set(22, 10, 22);
+      scene.add(sunLight);
+
+      const earthMat = new THREE.MeshStandardMaterial({ map: createEarthCanvas(), roughness: 0.65, metalness: 0.1 });
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg', (tex) => {
+        earthMat.map = tex; earthMat.needsUpdate = true;
+      });
+      earthMesh = new THREE.Mesh(new THREE.SphereGeometry(8, 64, 64), earthMat);
+      scene.add(earthMesh);
+
+      cloudMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(8.18, 48, 48),
+        new THREE.MeshBasicMaterial({ map: createCloudsCanvas(), transparent: true, opacity: 0.5, depthWrite: false })
+      );
+      scene.add(cloudMesh);
+
+      atmoMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(8.75, 48, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18, side: THREE.BackSide, blending: THREE.AdditiveBlending })
+      );
+      scene.add(atmoMesh);
+
+      moonGroup = new THREE.Group();
+      scene.add(moonGroup);
+      moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1.7, 32, 32), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 }));
+      moonMesh.position.set(16, 2.5, 0);
+      moonGroup.add(moonMesh);
+
+      container.addEventListener('pointerdown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointerup', () => isDragging = false);
+      window.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        orbitY += (e.clientX - lastX) * 0.006;
+        orbitX = Math.max(-1.0, Math.min(1.0, orbitX + (e.clientY - lastY) * 0.006));
+        lastX = e.clientX; lastY = e.clientY;
+      });
+      window.addEventListener('resize', () => {
+        const nw = container.clientWidth || window.innerWidth, nh = container.clientHeight || 400;
+        camera.aspect = nw / nh; camera.updateProjectionMatrix(); renderer.setSize(nw, nh);
+      });
+    }
+
+    function updateSunAngle(deg) {
+      const rad = (deg * Math.PI) / 180;
+      sunLight.position.set(Math.cos(rad) * 28, 10, Math.sin(rad) * 28);
+      document.getElementById('val-sun').textContent = (deg > 160 && deg < 340) ? 'Noche' : 'Día';
+    }
+    function resetView() { orbitX = 0.25; orbitY = 0.4; }
+    function toggleClouds() { showClouds = !showClouds; cloudMesh.visible = showClouds; document.getElementById('btn-clouds').textContent = '☁️ Nubes: ' + (showClouds ? 'ON' : 'OFF'); }
+    function toggleMoon() { showMoon = !showMoon; moonGroup.visible = showMoon; document.getElementById('btn-moon').textContent = '🌕 Luna: ' + (showMoon ? 'ON' : 'OFF'); }
+    function toggleAtmo() { showAtmo = !showAtmo; atmoMesh.visible = showAtmo; document.getElementById('btn-atmo').textContent = '✨ Atmós.: ' + (showAtmo ? 'ON' : 'OFF'); }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const dist = window.innerWidth < window.innerHeight ? 30 : 24;
+      camera.position.set(Math.sin(orbitY) * Math.cos(orbitX) * dist, Math.sin(orbitX) * dist, Math.cos(orbitY) * Math.cos(orbitX) * dist);
+      camera.lookAt(0, 0, 0);
+
+      earthMesh.rotation.y += dt * 0.22 * rotSpeed;
+      cloudMesh.rotation.y += dt * 0.28 * rotSpeed;
+      moonGroup.rotation.y += dt * 0.35 * rotSpeed;
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () { init(); animate(); };
+  </script>
+</body>
+</html>
