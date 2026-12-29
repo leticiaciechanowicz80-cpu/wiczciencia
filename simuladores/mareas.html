@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070e1c">
+  <title>Mareas • Laboratorio 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #163056 0%, #0b1426 55%, #030712 100%);
+      color: #fff; font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-title { font-family: 'Fredoka', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+
+  <!-- Barra superior -->
+  <header class="shrink-0 bg-slate-950/90 border-b border-sky-500/20 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="luna-menu.html" title="Volver a Fases Lunares" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="font-title text-sm sm:text-base font-bold text-white leading-none truncate">
+          Mareas <span class="text-sky-300">Lunares</span>
+        </h1>
+        <p class="mono text-[9px] text-sky-400 font-bold mt-0.5 truncate">GRAVEDAD DE LA LUNA</p>
+      </div>
+    </div>
+    <span id="tideBadge" class="shrink-0 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 mono text-[9px] font-bold">
+      VIVAS
+    </span>
+  </header>
+
+  <!-- Escenario animado sin scroll -->
+  <main class="flex-1 min-h-0 flex items-center justify-center p-3 overflow-hidden">
+    <canvas id="tideCanvas" class="w-full h-full max-w-md max-h-80 rounded-3xl border border-slate-700/70 bg-slate-950/70 shadow-2xl"></canvas>
+  </main>
+
+  <!-- Panel inferior fijo -->
+  <footer class="shrink-0 bg-slate-950/95 border-t border-slate-800 px-3 pt-2.5 pb-3 space-y-2.5">
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btn-vivas" onclick="setMode('vivas')" class="py-2 rounded-xl text-xs font-extrabold border-2 transition bg-sky-500/20 border-sky-400 text-sky-200">
+        🌊 Mareas Vivas
+      </button>
+      <button id="btn-muertas" onclick="setMode('muertas')" class="py-2 rounded-xl text-xs font-extrabold border-2 transition bg-slate-900 border-slate-700 text-slate-300">
+        🌙 Mareas Muertas
+      </button>
+    </div>
+
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <h2 id="tideTitle" class="font-title text-base font-bold text-sky-300">Mareas Vivas</h2>
+        <span id="tidePhase" class="mono text-[9px] text-amber-300 font-bold">Luna Nueva / Llena</span>
+      </div>
+      <p id="tideDesc" class="text-xs text-slate-200 leading-snug">
+        El Sol y la Luna se alinean con la Tierra y sus gravedades se suman, produciendo las pleamares más altas y bajamares más bajas.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("tideCanvas");
+    const ctx = canvas.getContext("2d");
+    let mode = "vivas", t = 0;
+
+    function setMode(m) {
+      mode = m;
+      const isVivas = m === "vivas";
+      document.getElementById("typeBadge")?.textContent;
+      document.getElementById("tideBadge").textContent = isVivas ? "VIVAS" : "MUERTAS";
+      document.getElementById("tideTitle").textContent = isVivas ? "Mareas Vivas" : "Mareas Muertas";
+      document.getElementById("tidePhase").textContent = isVivas ? "Luna Nueva / Llena" : "Cuarto Crec. / Meng.";
+      document.getElementById("tideDesc").textContent = isVivas
+        ? "El Sol y la Luna se alinean con la Tierra y sus gravedades se suman, produciendo las pleamares más altas y bajamares más bajas."
+        : "El Sol y la Luna forman un ángulo recto respecto a la Tierra. Sus gravedades se contrarrestan y la marea cambia mucho menos.";
+
+      document.getElementById("btn-vivas").className = isVivas
+        ? "py-2 rounded-xl text-xs font-extrabold border-2 transition bg-sky-500/20 border-sky-400 text-sky-200"
+        : "py-2 rounded-xl text-xs font-extrabold border-2 transition bg-slate-900 border-slate-700 text-slate-300";
+      document.getElementById("btn-muertas").className = !isVivas
+        ? "py-2 rounded-xl text-xs font-extrabold border-2 transition bg-indigo-500/20 border-indigo-400 text-indigo-200"
+        : "py-2 rounded-xl text-xs font-extrabold border-2 transition bg-slate-900 border-slate-700 text-slate-300";
+    }
+
+    function loop() {
+      const w = canvas.width = canvas.clientWidth || 360;
+      const h = canvas.height = canvas.clientHeight || 260;
+      const cx = w * 0.5, cy = h * 0.52;
+      t += 0.03;
+
+      ctx.fillStyle = "#030712";
+      ctx.fillRect(0, 0, w, h);
+
+      // Sol a la derecha (indicador de gravedad solar)
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(w - 28, cy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 9px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("SOL", w - 28, cy + 29);
+
+      // Abultamiento del océano (pleamar)
+      const pulse = Math.sin(t) * 3;
+      const rx = mode === "vivas" ? 76 + pulse : 58 + pulse * 0.5;
+      const ry = mode === "vivas" ? 44 - pulse * 0.3 : 52 - pulse * 0.3;
+
+      ctx.fillStyle = "rgba(56, 189, 248, 0.38)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tierra en el centro
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(cx - 8, cy - 6, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 10, cy + 8, 8, 0, Math.PI * 2); ctx.fill();
+
+      // Luna (alineada en Vivas, arriba en Muertas)
+      const mx = mode === "vivas" ? cx - 118 : cx;
+      const my = mode === "vivas" ? cy : cy - 88;
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 9px Inter, sans-serif";
+      ctx.fillText("LUNA", mx, my + 24);
+
+      // Etiquetas Pleamar / Bajamar
+      ctx.fillStyle = "#7dd3fc"; ctx.font = "bold 10px Inter, sans-serif";
+      ctx.fillText("PLEAMAR", cx, cy + ry + 18);
+
+      requestAnimationFrame(loop);
+    }
+
+    setMode("vivas");
+    loop();
+  </script>
+</body>
+</html>

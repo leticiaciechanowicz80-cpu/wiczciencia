@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#061224">
+  <title>Escala Fujita • Laboratorio 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #163056 0%, #091529 55%, #040912 100%);
+      color: #f8fafc; font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-title { font-family: 'Fredoka', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .ef-bar { transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+
+  <!-- Barra superior -->
+  <header class="shrink-0 bg-slate-950/90 border-b border-sky-500/20 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="tornado-menu.html" title="Volver a Tornados" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <div class="min-w-0">
+        <h1 class="font-title text-sm sm:text-base font-bold text-white leading-none truncate">
+          Escala <span class="text-amber-300">Fujita</span>
+        </h1>
+        <p class="mono text-[9px] text-sky-400 font-bold mt-0.5 truncate">NIVELES EF0 A EF5</p>
+      </div>
+    </div>
+    <span id="efBadge" class="shrink-0 px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 mono text-[10px] font-bold">
+      EF0
+    </span>
+  </header>
+
+  <!-- Escenario principal sin scroll -->
+  <main class="flex-1 min-h-0 flex flex-col justify-center items-center px-4 py-3 gap-3 overflow-hidden">
+    <!-- Tarjeta principal del nivel seleccionado -->
+    <div id="levelCard" class="w-full max-w-sm rounded-3xl bg-slate-950/80 border-2 border-cyan-500/40 p-4 shadow-2xl space-y-3 transition-colors duration-300">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Categoría</span>
+          <h2 id="efTitle" class="font-title text-2xl sm:text-3xl font-bold text-cyan-300 leading-none">EF0 · Débil</h2>
+        </div>
+        <div id="efIcon" class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-2xl">
+          💨
+        </div>
+      </div>
+
+      <!-- Velocidad y barra visual -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-baseline justify-between">
+          <span class="text-[11px] font-bold text-slate-400">Viento estimado</span>
+          <strong id="efWind" class="mono text-base sm:text-lg text-white">105 – 137 km/h</strong>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+          <div id="efBar" class="ef-bar h-full rounded-full bg-cyan-400" style="width: 16%;"></div>
+        </div>
+        <div class="flex justify-between mono text-[9px] text-slate-500">
+          <span>EF0</span><span>EF1</span><span>EF2</span><span>EF3</span><span>EF4</span><span>EF5</span>
+        </div>
+      </div>
+
+      <!-- Daños típicos -->
+      <div class="space-y-1.5">
+        <span class="mono text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Daños característicos</span>
+        <p id="efDesc" class="text-xs sm:text-sm text-slate-200 leading-snug">
+          Ramas quebradas, árboles de raíces poco profundas caídos y daños leves en techos o carteles.
+        </p>
+      </div>
+
+      <!-- Dato extra -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px]">
+        <span class="text-slate-400 font-semibold">Frecuencia aprox.</span>
+        <strong id="efFreq" class="mono text-amber-300">~53% de los tornados</strong>
+      </div>
+    </div>
+  </main>
+
+  <!-- Selector inferior EF0 - EF5 -->
+  <footer class="shrink-0 bg-slate-950/90 border-t border-slate-800 px-3 pt-2.5 pb-3 backdrop-blur-md">
+    <div class="grid grid-cols-6 gap-1.5 max-w-md mx-auto">
+      <button onclick="selectLevel(0)" id="btn-ef-0" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-cyan-500/20 border-cyan-400 text-cyan-200">EF0</button>
+      <button onclick="selectLevel(1)" id="btn-ef-1" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300">EF1</button>
+      <button onclick="selectLevel(2)" id="btn-ef-2" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300">EF2</button>
+      <button onclick="selectLevel(3)" id="btn-ef-3" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300">EF3</button>
+      <button onclick="selectLevel(4)" id="btn-ef-4" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300">EF4</button>
+      <button onclick="selectLevel(5)" id="btn-ef-5" class="py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300">EF5</button>
+    </div>
+  </footer>
+
+  <script>
+    const LEVELS = [
+      {
+        code: "EF0", name: "EF0 · Débil", wind: "105 – 137 km/h", pct: 16, icon: "💨",
+        desc: "Ramas quebradas, árboles de raíces poco profundas caídos y daños leves en techos o carteles.",
+        freq: "~53% de los tornados", textCol: "text-cyan-300", barCol: "#22d3ee",
+        borderCol: "border-cyan-500/50", btnActive: "bg-cyan-500/20 border-cyan-400 text-cyan-200"
+      },
+      {
+        code: "EF1", name: "EF1 · Moderado", wind: "138 – 177 km/h", pct: 33, icon: "🍃",
+        desc: "Vuela tejas y chapas, rompe vidrios y puede volcar casas móviles o vehículos livianos.",
+        freq: "~31% de los tornados", textCol: "text-emerald-300", barCol: "#34d399",
+        borderCol: "border-emerald-500/50", btnActive: "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+      },
+      {
+        code: "EF2", name: "EF2 · Fuerte", wind: "178 – 217 km/h", pct: 50, icon: "🌬️",
+        desc: "Arranca techos enteros de casas sólidas, parte grandes árboles y lanza objetos como proyectiles.",
+        freq: "~11% de los tornados", textCol: "text-yellow-300", barCol: "#facc15",
+        borderCol: "border-yellow-500/50", btnActive: "bg-yellow-500/20 border-yellow-400 text-yellow-200"
+      },
+      {
+        code: "EF3", name: "EF3 · Severo", wind: "218 – 266 km/h", pct: 67, icon: "🌪️",
+        desc: "Destruye pisos completos de viviendas, descarrila trenes y arranca bosques enteros.",
+        freq: "~3.5% de los tornados", textCol: "text-amber-300", barCol: "#fb923c",
+        borderCol: "border-amber-500/50", btnActive: "bg-amber-500/20 border-amber-400 text-amber-200"
+      },
+      {
+        code: "EF4", name: "EF4 · Devastador", wind: "267 – 322 km/h", pct: 84, icon: "🔥",
+        desc: "Arrasa casas bien construidas dejando solo escombros. Los autos pueden ser lanzados muy lejos.",
+        freq: "~1% de los tornados", textCol: "text-orange-400", barCol: "#f97316",
+        borderCol: "border-orange-500/60", btnActive: "bg-orange-500/20 border-orange-400 text-orange-200"
+      },
+      {
+        code: "EF5", name: "EF5 · Catastrófico", wind: "Más de 322 km/h", pct: 100, icon: "⚡",
+        desc: "Destrucción total: arranca casas de sus cimientos, deforma estructuras de acero y levanta el asfalto.",
+        freq: "Menos del 0.1%", textCol: "text-rose-400", barCol: "#f43f5e",
+        borderCol: "border-rose-500/70", btnActive: "bg-rose-500/20 border-rose-400 text-rose-200"
+      }
+    ];
+
+    function selectLevel(idx) {
+      const l = LEVELS[idx];
+      document.getElementById("efBadge").textContent = l.code;
+      document.getElementById("efTitle").textContent = l.name;
+      document.getElementById("efTitle").className = `font-title text-2xl sm:text-3xl font-bold leading-none ${l.textCol}`;
+      document.getElementById("efIcon").textContent = l.icon;
+      document.getElementById("efWind").textContent = l.wind;
+      document.getElementById("efDesc").textContent = l.desc;
+      document.getElementById("efFreq").textContent = l.freq;
+      const bar = document.getElementById("efBar");
+      bar.style.width = l.pct + "%";
+      bar.style.backgroundColor = l.barCol;
+      document.getElementById("levelCard").className = `w-full max-w-sm rounded-3xl bg-slate-950/80 border-2 p-4 shadow-2xl space-y-3 transition-colors duration-300 ${l.borderCol}`;
+
+      for (let i = 0; i < LEVELS.length; i++) {
+        const b = document.getElementById("btn-ef-" + i);
+        b.className = i === idx
+          ? `py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 ${LEVELS[i].btnActive}`
+          : "py-2.5 rounded-xl mono text-xs font-extrabold border-2 transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300";
+      }
+    }
+
+    selectLevel(0);
+  </script>
+</body>
+</html>
