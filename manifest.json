@@ -1,0 +1,27 @@
+{
+"name": "Laboratorio 3D · WICZ EDU",
+"short_name": "Lab 3D",
+"description": "Explorá ciencia, naturaleza, el cuerpo humano y el universo en 3D.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#06172f",
+"theme_color": "#071a36",
+"lang": "es-AR",
+"categories": ["education", "science"],
+"icons": [
+{
+"src": "img/icon-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any maskable"
+},
+{
+"src": "img/icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
