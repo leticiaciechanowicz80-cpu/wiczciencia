@@ -1,0 +1,12 @@
+[
+{
+"relation": ["delegate_permission/common.handle_all_urls"],
+"target": {
+"namespace": "android_app",
+"package_name": "dev.pages.wiczciencia.twa",
+"sha256_cert_fingerprints": [
+"B3:19:F1:22:BD:67:E5:6D:43:50:7E:04:80:98:21:53:34:5C:95:3A:FB:27:BC:7B:9E:26:29:0D:73:B1:9E:38"
+]
+}
+}
+]
